@@ -1,0 +1,23 @@
+{
+  "name": "eui-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EUI App — a learning and career platform built by EUI, for EUI",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @eui/api",
+    "dev:web": "npm run dev --workspace @eui/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:push": "npm run db:push --workspace @eui/api",
+    "db:seed": "npm run db:seed --workspace @eui/api"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

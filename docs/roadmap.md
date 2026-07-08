@@ -1,0 +1,63 @@
+# Roadmap
+
+Maps the proposal's phases (§11) to concrete engineering milestones. Each phase
+ends with a decision point; nothing in a later phase is assumed by an earlier one.
+
+## Phase 0 — Requirements (≈6 weeks) — *in progress*
+
+The proposal is explicit: no production code before the requirements study.
+What exists in this repository is the walking skeleton that makes the study
+concrete — something stakeholders can click, not a slide.
+
+- [x] Monorepo, CI, shared contracts package
+- [x] Parity-core data model (users, courses, enrollments, materials,
+      announcements, assignments, submissions, outcomes, events)
+- [x] Auth with university-email restriction; per-course authorization
+- [x] Working vertical slice: announcements, assignments, grading, calendar
+- [x] Bilingual UI with RTL
+- [ ] Stakeholder interviews (students, professors/TAs, registrar, QA unit, IT)
+- [ ] Requirements specification signed by faculty sponsor
+- [ ] Feasibility & cost study (side by side with real Canvas invoices)
+- [ ] IP assignment agreement signed
+- [ ] SIS integration plan agreed with IT
+- [ ] Security plan; threat model for attendance & exams
+
+## Phase 1 — Pilot core (one semester)
+
+Parity scoped to what the pilot courses actually use, plus attendance.
+
+- [ ] Quizzes: question banks, timed quizzes, auto-marking
+- [ ] Gradebook: weighting schemes, exports, student-facing view
+- [ ] File storage for materials (university-controlled object storage)
+- [ ] Canvas content import tool (the pilot professors do nothing twice)
+- [ ] Offline mode: service worker, downloadable materials, cached deadlines
+- [ ] Notifications: in-app + email
+- [ ] Proof-of-Presence pilot (native companion app)
+- [ ] Independent security assessment before any production data
+
+## Phase 2 — Institution layer (second semester)
+
+- [ ] Accreditation Autopilot with the QA unit (NAQAAE course files on demand)
+- [ ] Exam Integrity Engine (per-student equivalent exams, similarity analysis)
+- [ ] Academic Air-Traffic Control (cross-course deadline collision detection —
+      builds on the `/api/calendar` aggregate)
+- [ ] AI Academic Advisor (bylaws-grounded, cites sources, abstains otherwise)
+- [ ] Early-warning signals to advisors (human-in-the-loop)
+- [ ] Pilot widens to a full department
+
+## Phase 3 — Career layer (third semester)
+
+- [ ] Skill Graph (verified competency map fed by real coursework)
+- [ ] Career GPS: market X-ray, personal GPS, job-posting fit reports
+- [ ] Real-work engine (legal structure scoped in Phase 0)
+- [ ] Interview Studio
+- [ ] Smart Timetabling + Registration Assistant (needs SIS integration)
+- [ ] Final evaluation report; evidence-based rollout decision
+
+## Success metrics (proposal §12)
+
+Agreed before the pilot starts, reported whatever they say: attendance capture
+< 30s, measured reduction in grading/accreditation hours, course files in
+minutes, advisor answers cited and verified, median page load < 1s on campus,
+offline-usable core, satisfaction surveys, independent security assessment with
+no unresolved critical findings.

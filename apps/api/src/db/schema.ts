@@ -1,0 +1,176 @@
+import {
+  boolean,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+// Parity-core data model (proposal Section 4) plus the learning-outcome
+// tagging that makes Accreditation Autopilot (Section 5.3) possible later:
+// outcomes are attached at assignment creation time, never backfilled.
+
+export const userRole = pgEnum("user_role", [
+  "student",
+  "ta",
+  "professor",
+  "coordinator",
+  "admin",
+]);
+
+export const courseRole = pgEnum("course_role", ["student", "ta", "instructor"]);
+export const materialKind = pgEnum("material_kind", ["file", "link", "video"]);
+export const eventKind = pgEnum("event_kind", ["lecture", "lab", "exam", "other"]);
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: varchar("email", { length: 320 }).notNull(),
+    fullName: varchar("full_name", { length: 200 }).notNull(),
+    role: userRole("role").notNull().default("student"),
+    passwordHash: text("password_hash").notNull(),
+    locale: varchar("locale", { length: 5 }).notNull().default("en"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("users_email_idx").on(t.email)],
+);
+
+export const courses = pgTable(
+  "courses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: varchar("code", { length: 10 }).notNull(),
+    titleEn: varchar("title_en", { length: 300 }).notNull(),
+    titleAr: varchar("title_ar", { length: 300 }).notNull(),
+    description: text("description").notNull().default(""),
+    term: varchar("term", { length: 50 }).notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("courses_code_term_idx").on(t.code, t.term)],
+);
+
+export const enrollments = pgTable(
+  "enrollments",
+  {
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseRole: courseRole("course_role").notNull().default("student"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.courseId, t.userId] })],
+);
+
+export const materials = pgTable("materials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 300 }).notNull(),
+  kind: materialKind("kind").notNull(),
+  url: text("url").notNull(),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const announcements = pgTable("announcements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id")
+    .notNull()
+    .references(() => users.id),
+  title: varchar("title", { length: 300 }).notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const assignments = pgTable("assignments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 300 }).notNull(),
+  description: text("description").notNull().default(""),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+  points: integer("points").notNull().default(100),
+  published: boolean("published").notNull().default(true),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const submissions = pgTable(
+  "submissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => assignments.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    content: text("content").notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    grade: numeric("grade", { precision: 7, scale: 2 }),
+    feedback: text("feedback"),
+    gradedBy: uuid("graded_by").references(() => users.id),
+    gradedAt: timestamp("graded_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("submissions_assignment_student_idx").on(t.assignmentId, t.studentId)],
+);
+
+export const learningOutcomes = pgTable(
+  "learning_outcomes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    code: varchar("code", { length: 20 }).notNull(),
+    description: text("description").notNull().default(""),
+  },
+  (t) => [uniqueIndex("outcomes_course_code_idx").on(t.courseId, t.code)],
+);
+
+export const assignmentOutcomes = pgTable(
+  "assignment_outcomes",
+  {
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => assignments.id, { onDelete: "cascade" }),
+    outcomeId: uuid("outcome_id")
+      .notNull()
+      .references(() => learningOutcomes.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.assignmentId, t.outcomeId] })],
+);
+
+export const courseEvents = pgTable("course_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  kind: eventKind("kind").notNull(),
+  title: varchar("title", { length: 300 }).notNull(),
+  location: varchar("location", { length: 200 }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+});
