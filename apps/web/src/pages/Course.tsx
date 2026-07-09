@@ -6,6 +6,7 @@ import { useI18n } from "../i18n";
 import { QuizzesTab } from "./Quizzes";
 import { GradesTab } from "./Grades";
 import { AttendanceTab } from "./Attendance";
+import { AccreditationTab } from "./Accreditation";
 
 interface CourseDetail {
   course: {
@@ -51,7 +52,14 @@ interface Assignment {
   } | null;
 }
 
-type Tab = "announcements" | "assignments" | "quizzes" | "grades" | "attendance" | "materials";
+type Tab =
+  | "announcements"
+  | "assignments"
+  | "quizzes"
+  | "grades"
+  | "attendance"
+  | "materials"
+  | "accreditation";
 
 export function CoursePage() {
   const { id } = useParams<{ id: string }>();
@@ -89,19 +97,25 @@ export function CoursePage() {
 
       <div className="tabs">
         {(
-          ["announcements", "assignments", "quizzes", "grades", "attendance", "materials"] as const
-        ).map(
-          (name) => (
-            <button
-              key={name}
-              type="button"
-              className={tab === name ? "active" : ""}
-              onClick={() => setTab(name)}
-            >
-              {t(name)}
-            </button>
-          ),
-        )}
+          [
+            "announcements",
+            "assignments",
+            "quizzes",
+            "grades",
+            "attendance",
+            "materials",
+            ...(isStaff ? (["accreditation"] as const) : []),
+          ] as Tab[]
+        ).map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={tab === name ? "active" : ""}
+            onClick={() => setTab(name)}
+          >
+            {t(name)}
+          </button>
+        ))}
       </div>
 
       {tab === "announcements" && <AnnouncementsTab courseId={id} isStaff={isStaff} />}
@@ -110,6 +124,7 @@ export function CoursePage() {
       {tab === "grades" && <GradesTab courseId={id} isStaff={isStaff} />}
       {tab === "attendance" && <AttendanceTab courseId={id} isStaff={isStaff} />}
       {tab === "materials" && <MaterialsTab courseId={id} isStaff={isStaff} />}
+      {tab === "accreditation" && isStaff && <AccreditationTab courseId={id} />}
     </>
   );
 }
@@ -190,6 +205,7 @@ function AssignmentsTab({ courseId, isStaff }: { courseId: string; isStaff: bool
   const [items, setItems] = useState<Assignment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ title: "", description: "", dueAt: "", points: 100 });
+  const [outcomeCodes, setOutcomeCodes] = useState("");
 
   const refresh = useCallback(async () => {
     const data = await api<{ assignments: Assignment[] }>(`/api/courses/${courseId}/assignments`);
@@ -207,9 +223,17 @@ function AssignmentsTab({ courseId, isStaff }: { courseId: string; isStaff: bool
     try {
       await api(`/api/courses/${courseId}/assignments`, {
         method: "POST",
-        body: { ...form, dueAt: new Date(form.dueAt).toISOString() },
+        body: {
+          ...form,
+          dueAt: new Date(form.dueAt).toISOString(),
+          outcomeCodes: outcomeCodes
+            .split(",")
+            .map((code) => code.trim().toUpperCase())
+            .filter(Boolean),
+        },
       });
       setForm({ title: "", description: "", dueAt: "", points: 100 });
+      setOutcomeCodes("");
       await refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("errorGeneric"));
@@ -241,6 +265,12 @@ function AssignmentsTab({ courseId, isStaff }: { courseId: string; isStaff: bool
               value={form.dueAt}
               onChange={(e) => setForm({ ...form, dueAt: e.target.value })}
               required
+            />
+            <label>{t("outcomeCodesLabel")}</label>
+            <input
+              placeholder="LO1, LO2"
+              value={outcomeCodes}
+              onChange={(e) => setOutcomeCodes(e.target.value)}
             />
             {error && <p className="error">{error}</p>}
             <button type="submit">{t("create")}</button>

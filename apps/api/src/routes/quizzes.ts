@@ -7,7 +7,15 @@ import {
   type StudentQuestion,
   type QuizQuestionInput,
 } from "@eui/shared";
-import { courses, quizAttempts, quizQuestions, quizzes, users } from "../db/schema";
+import {
+  courses,
+  learningOutcomes,
+  quizAttempts,
+  quizOutcomes,
+  quizQuestions,
+  quizzes,
+  users,
+} from "../db/schema";
 import { canAuthor, requireEnrolled } from "../lib/access";
 import { markQuiz, type QuestionConfig } from "../lib/marking";
 import { notifyCourse } from "../lib/notify";
@@ -148,6 +156,29 @@ export async function quizRoutes(app: FastifyInstance) {
           points: q.points,
         })),
       );
+      // Accreditation groundwork: outcomes attach at creation time, like
+      // assignments (proposal §5.3).
+      for (const outcomeCode of input.outcomeCodes) {
+        const existing = await tx
+          .select()
+          .from(learningOutcomes)
+          .where(
+            and(eq(learningOutcomes.courseId, id), eq(learningOutcomes.code, outcomeCode)),
+          )
+          .limit(1);
+        const outcome =
+          existing[0] ??
+          (
+            await tx
+              .insert(learningOutcomes)
+              .values({ courseId: id, code: outcomeCode })
+              .returning()
+          )[0]!;
+        await tx
+          .insert(quizOutcomes)
+          .values({ quizId: inserted[0]!.id, outcomeId: outcome.id })
+          .onConflictDoNothing();
+      }
       return inserted[0]!;
     });
 

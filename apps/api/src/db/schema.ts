@@ -216,6 +216,19 @@ export const quizQuestions = pgTable("quiz_questions", {
   points: integer("points").notNull().default(1),
 });
 
+export const quizOutcomes = pgTable(
+  "quiz_outcomes",
+  {
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    outcomeId: uuid("outcome_id")
+      .notNull()
+      .references(() => learningOutcomes.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.quizId, t.outcomeId] })],
+);
+
 export const quizAttempts = pgTable(
   "quiz_attempts",
   {

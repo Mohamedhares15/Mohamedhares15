@@ -136,6 +136,20 @@ const en = {
   codeRotates: "The code changes every few seconds — read it live.",
   checkedInCount: "checked in",
   attendanceRate: "Attendance rate",
+  accreditation: "Accreditation",
+  generateReport: "Generate report",
+  addOutcome: "Add outcome",
+  attainment: "Attainment",
+  assessed: "Assessed",
+  attained: "Attained",
+  gradeDistribution: "Grade distribution",
+  enrolledStudents: "Enrolled students",
+  printReport: "Print",
+  reportTitle: "Course accreditation report",
+  thresholdNote: "Attainment threshold",
+  outcomeCodesLabel: "Learning outcomes (codes, comma-separated)",
+  assessmentsLabel: "Assessments",
+  generatedLabel: "Generated",
 };
 
 const ar: Messages = {
@@ -267,6 +281,20 @@ const ar: Messages = {
   codeRotates: "يتغير الكود كل بضع ثوانٍ — اقرأه مباشرةً.",
   checkedInCount: "سجّلوا حضورهم",
   attendanceRate: "نسبة الحضور",
+  accreditation: "الاعتماد",
+  generateReport: "إنشاء التقرير",
+  addOutcome: "إضافة مخرج",
+  attainment: "نسبة التحقق",
+  assessed: "تم تقييمهم",
+  attained: "حققوا المخرج",
+  gradeDistribution: "توزيع التقديرات",
+  enrolledStudents: "الطلاب المسجلون",
+  printReport: "طباعة",
+  reportTitle: "تقرير اعتماد المقرر",
+  thresholdNote: "حد التحقق",
+  outcomeCodesLabel: "مخرجات التعلم (أكواد مفصولة بفواصل)",
+  assessmentsLabel: "التقييمات",
+  generatedLabel: "أُنشئ في",
 };
 
 export type Messages = typeof en;

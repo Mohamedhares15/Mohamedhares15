@@ -58,7 +58,11 @@ Parity scoped to what the pilot courses actually use, plus attendance.
 
 ## Phase 2 — Institution layer (second semester)
 
-- [ ] Accreditation Autopilot with the QA unit (NAQAAE course files on demand)
+- [x] Accreditation Autopilot, first cut: outcomes editor, outcome tagging on
+      assignments AND quizzes at creation time, on-demand course report —
+      per-outcome attainment (graded work, 60% threshold), assessment
+      mapping, grade distribution, printable. Exact NAQAAE template
+      alignment happens with the QA unit as planned
 - [ ] Exam Integrity Engine (per-student equivalent exams, similarity analysis)
 - [ ] Academic Air-Traffic Control (cross-course deadline collision detection —
       builds on the `/api/calendar` aggregate)

@@ -23,7 +23,7 @@ import type { Db } from "../db/client";
 
 const idParam = z.object({ id: z.string().uuid() });
 
-async function buildGradebook(db: Db, courseId: string, assignmentWeightPct: number) {
+export async function buildGradebook(db: Db, courseId: string, assignmentWeightPct: number) {
   const studentRows = await db
     .select({ id: users.id, name: users.fullName, email: users.email })
     .from(enrollments)

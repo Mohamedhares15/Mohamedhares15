@@ -418,6 +418,7 @@ function QuizBuilder({ courseId, onCreated }: { courseId: string; onCreated: () 
   const [title, setTitle] = useState("");
   const [closesAt, setClosesAt] = useState("");
   const [timeLimit, setTimeLimit] = useState<string>("");
+  const [outcomeCodes, setOutcomeCodes] = useState("");
   const [drafts, setDrafts] = useState<DraftQuestion[]>([emptyQuestion()]);
   const [error, setError] = useState<string | null>(null);
 
@@ -436,11 +437,16 @@ function QuizBuilder({ courseId, onCreated }: { courseId: string; onCreated: () 
           closesAt: new Date(closesAt).toISOString(),
           timeLimitMinutes: timeLimit ? Number(timeLimit) : null,
           questions: drafts.map(toPayload),
+          outcomeCodes: outcomeCodes
+            .split(",")
+            .map((code) => code.trim().toUpperCase())
+            .filter(Boolean),
         },
       });
       setTitle("");
       setClosesAt("");
       setTimeLimit("");
+      setOutcomeCodes("");
       setDrafts([emptyQuestion()]);
       setOpen(false);
       await onCreated();
@@ -480,6 +486,12 @@ function QuizBuilder({ courseId, onCreated }: { courseId: string; onCreated: () 
           value={timeLimit}
           onChange={(e) => setTimeLimit(e.target.value)}
           placeholder={t("noTimeLimit")}
+        />
+        <label>{t("outcomeCodesLabel")}</label>
+        <input
+          placeholder="LO1, LO2"
+          value={outcomeCodes}
+          onChange={(e) => setOutcomeCodes(e.target.value)}
         />
 
         {drafts.map((draft, index) => {

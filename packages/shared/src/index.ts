@@ -183,6 +183,8 @@ export const createQuizSchema = z.object({
   closesAt: z.coerce.date(),
   timeLimitMinutes: z.number().int().min(1).max(600).nullable().default(null),
   questions: z.array(quizQuestionInputSchema).min(1).max(200),
+  /** Learning-outcome codes this quiz measures (accreditation groundwork). */
+  outcomeCodes: z.array(z.string().trim().min(1).max(20)).default([]),
 });
 export type CreateQuizInput = z.infer<typeof createQuizSchema>;
 
@@ -213,6 +215,19 @@ export interface StudentQuestion {
 // ---------------------------------------------------------------------------
 // Gradebook
 // ---------------------------------------------------------------------------
+
+export const upsertOutcomesSchema = z.object({
+  outcomes: z
+    .array(
+      z.object({
+        code: z.string().trim().toUpperCase().min(1).max(20),
+        description: z.string().trim().max(2000).default(""),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+export type UpsertOutcomesInput = z.infer<typeof upsertOutcomesSchema>;
 
 export const updateCourseWeightsSchema = z.object({
   /** Percentage weight of assignments; quizzes get the remainder. */
