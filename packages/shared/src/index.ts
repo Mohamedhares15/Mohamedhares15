@@ -185,6 +185,8 @@ export const createQuizSchema = z.object({
   questions: z.array(quizQuestionInputSchema).min(1).max(200),
   /** Learning-outcome codes this quiz measures (accreditation groundwork). */
   outcomeCodes: z.array(z.string().trim().min(1).max(20)).default([]),
+  /** Serve each student this many questions from the bank; null = all. */
+  questionsPerAttempt: z.number().int().min(1).max(200).nullable().default(null),
 });
 export type CreateQuizInput = z.infer<typeof createQuizSchema>;
 

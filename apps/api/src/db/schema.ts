@@ -195,6 +195,9 @@ export const quizzes = pgTable("quizzes", {
   opensAt: timestamp("opens_at", { withTimezone: true }),
   closesAt: timestamp("closes_at", { withTimezone: true }).notNull(),
   timeLimitMinutes: integer("time_limit_minutes"),
+  // Exam Integrity Engine (proposal §5.2): serve each student this many
+  // questions drawn from the bank; null = everyone gets the whole bank.
+  questionsPerAttempt: integer("questions_per_attempt"),
   published: boolean("published").notNull().default(true),
   createdBy: uuid("created_by")
     .notNull()
@@ -241,7 +244,11 @@ export const quizAttempts = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
-    // { [questionId]: answer } as submitted by the student
+    // Per-student exam variation (§5.2): which questions this attempt was
+    // served, in what order, with what option permutations.
+    layout: jsonb("layout"),
+    // { [questionId]: answer } in CANONICAL form (translated back through
+    // the layout's option permutation before storing)
     answers: jsonb("answers"),
     score: numeric("score", { precision: 7, scale: 2 }),
     maxScore: numeric("max_score", { precision: 7, scale: 2 }),

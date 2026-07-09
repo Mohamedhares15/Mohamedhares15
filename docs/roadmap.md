@@ -63,7 +63,12 @@ Parity scoped to what the pilot courses actually use, plus attendance.
       per-outcome attainment (graded work, 60% threshold), assessment
       mapping, grade distribution, printable. Exact NAQAAE template
       alignment happens with the QA unit as planned
-- [ ] Exam Integrity Engine (per-student equivalent exams, similarity analysis)
+- [x] Exam Integrity Engine, first cut: per-student exam variation (question
+      order, option order, and optional bank subsets fixed per attempt;
+      answers translated to canonical form before marking) plus post-hoc
+      answer-pattern analysis that flags pairs by identical WRONG answers —
+      for human review, never automatic accusation. Adaptive difficulty and
+      calibrated question banks are the next layer
 - [x] Academic Air-Traffic Control, first cut: cross-course deadline
       collision detection (48h clusters over assignments, quizzes, and
       exams, weighted by shared students), role-scoped — professors see

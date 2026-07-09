@@ -28,6 +28,22 @@ interface AttemptRow {
   maxScore: string | null;
 }
 
+interface IntegrityResult {
+  analyzedAttempts: number;
+  flagged: SimilarityPair[];
+  pairs: SimilarityPair[];
+}
+
+interface SimilarityPair {
+  studentA: string;
+  studentB: string;
+  commonQuestions: number;
+  identicalAnswers: number;
+  identicalWrongAnswers: number;
+  similarityPct: number;
+  flagged: boolean;
+}
+
 const KIND_LABELS: Record<string, MessageKey> = {
   mcq: "kindMcq",
   multi: "kindMulti",
@@ -88,6 +104,7 @@ function QuizCard({
 }) {
   const { t, locale } = useI18n();
   const [attempts, setAttempts] = useState<AttemptRow[] | null>(null);
+  const [integrity, setIntegrity] = useState<IntegrityResult | null>(null);
   const closed = new Date(quiz.closesAt) < new Date();
   const attempt = quiz.myAttempt;
 
@@ -95,6 +112,12 @@ function QuizCard({
     if (attempts) return setAttempts(null);
     const data = await api<{ attempts: AttemptRow[] }>(`/api/quizzes/${quiz.id}/attempts`);
     setAttempts(data.attempts);
+  }
+
+  async function toggleIntegrity() {
+    if (integrity) return setIntegrity(null);
+    const data = await api<IntegrityResult>(`/api/quizzes/${quiz.id}/integrity`);
+    setIntegrity(data);
   }
 
   return (
@@ -128,9 +151,14 @@ function QuizCard({
         ))}
       {isStaff && (
         <>
-          <button type="button" onClick={() => void toggleAttempts()}>
-            {t("attempts")}
-          </button>
+          <span className="row" style={{ justifyContent: "flex-start" }}>
+            <button type="button" onClick={() => void toggleAttempts()}>
+              {t("attempts")}
+            </button>
+            <button type="button" onClick={() => void toggleIntegrity()}>
+              {t("integrityAnalysis")}
+            </button>
+          </span>
           {attempts &&
             (attempts.length === 0 ? (
               <p className="muted">—</p>
@@ -144,6 +172,33 @@ function QuizCard({
                 </div>
               ))
             ))}
+          {integrity && (
+            <div style={{ marginTop: "0.6rem" }}>
+              <p className="muted">
+                {integrity.analyzedAttempts} {t("analyzedAttempts")}
+              </p>
+              {integrity.flagged.length === 0 ? (
+                <p>
+                  <span className="badge ok">{t("noSuspicion")}</span>
+                </p>
+              ) : (
+                integrity.flagged.map((pair, index) => (
+                  <div key={index} className="list-item">
+                    <span className="badge warn">{t("flaggedForReview")}</span>{" "}
+                    <strong>
+                      {pair.studentA} + {pair.studentB}
+                    </strong>
+                    <span className="muted">
+                      {" "}
+                      — {pair.similarityPct}% {t("identicalAnswersLabel")} ·{" "}
+                      {pair.identicalWrongAnswers} {t("identicalWrongLabel")} (
+                      {pair.commonQuestions} {t("questionPrompt")})
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </>
       )}
     </div>
@@ -419,6 +474,7 @@ function QuizBuilder({ courseId, onCreated }: { courseId: string; onCreated: () 
   const [closesAt, setClosesAt] = useState("");
   const [timeLimit, setTimeLimit] = useState<string>("");
   const [outcomeCodes, setOutcomeCodes] = useState("");
+  const [questionsPerAttempt, setQuestionsPerAttempt] = useState("");
   const [drafts, setDrafts] = useState<DraftQuestion[]>([emptyQuestion()]);
   const [error, setError] = useState<string | null>(null);
 
@@ -436,6 +492,7 @@ function QuizBuilder({ courseId, onCreated }: { courseId: string; onCreated: () 
           title,
           closesAt: new Date(closesAt).toISOString(),
           timeLimitMinutes: timeLimit ? Number(timeLimit) : null,
+          questionsPerAttempt: questionsPerAttempt ? Number(questionsPerAttempt) : null,
           questions: drafts.map(toPayload),
           outcomeCodes: outcomeCodes
             .split(",")
@@ -492,6 +549,15 @@ function QuizBuilder({ courseId, onCreated }: { courseId: string; onCreated: () 
           placeholder="LO1, LO2"
           value={outcomeCodes}
           onChange={(e) => setOutcomeCodes(e.target.value)}
+        />
+        <label>{t("questionsPerAttempt")}</label>
+        <input
+          type="number"
+          min={1}
+          max={200}
+          value={questionsPerAttempt}
+          onChange={(e) => setQuestionsPerAttempt(e.target.value)}
+          placeholder={t("allQuestions")}
         />
 
         {drafts.map((draft, index) => {

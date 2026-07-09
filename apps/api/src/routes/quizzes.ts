@@ -19,6 +19,15 @@ import {
 import { canAuthor, requireEnrolled } from "../lib/access";
 import { markQuiz, type QuestionConfig } from "../lib/marking";
 import { notifyCourse } from "../lib/notify";
+import {
+  analyzeSimilarity,
+  buildLayout,
+  displayOptions,
+  identityLayout,
+  toCanonicalAnswers,
+  type AttemptLayout,
+  type IntegrityAttempt,
+} from "../lib/integrity";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -38,17 +47,34 @@ function toConfig(q: QuizQuestionInput): QuestionConfig {
   }
 }
 
-function sanitize(rows: (typeof quizQuestions.$inferSelect)[]): StudentQuestion[] {
-  return rows
-    .sort((a, b) => a.position - b.position)
-    .map((q) => ({
-      id: q.id,
-      kind: q.kind,
-      prompt: q.prompt,
-      options: (q.config as QuestionConfig).options ?? null,
-      points: q.points,
-      position: q.position,
-    }));
+/** Serve exactly the attempt's layout: its questions, in its order, with its
+ *  option permutation — and never the answer key (proposal §5.2). */
+function serveQuestions(
+  rows: (typeof quizQuestions.$inferSelect)[],
+  layout: AttemptLayout,
+): StudentQuestion[] {
+  const byId = new Map(rows.map((q) => [q.id, q]));
+  return layout.questionIds
+    .map((questionId, index) => {
+      const question = byId.get(questionId);
+      if (!question) return null;
+      return {
+        id: question.id,
+        kind: question.kind,
+        prompt: question.prompt,
+        options: displayOptions(layout, question),
+        points: question.points,
+        position: index,
+      };
+    })
+    .filter((q): q is StudentQuestion => q !== null);
+}
+
+function layoutOf(
+  attempt: typeof quizAttempts.$inferSelect,
+  rows: (typeof quizQuestions.$inferSelect)[],
+): AttemptLayout {
+  return (attempt.layout as AttemptLayout | null) ?? identityLayout(rows);
 }
 
 function attemptDeadline(
@@ -143,6 +169,7 @@ export async function quizRoutes(app: FastifyInstance) {
           opensAt: input.opensAt ?? null,
           closesAt: input.closesAt,
           timeLimitMinutes: input.timeLimitMinutes,
+          questionsPerAttempt: input.questionsPerAttempt,
           createdBy: request.user.sub,
         })
         .returning();
@@ -224,12 +251,20 @@ export async function quizRoutes(app: FastifyInstance) {
             .limit(1)
         )[0];
 
+      const questions = await app.db
+        .select()
+        .from(quizQuestions)
+        .where(eq(quizQuestions.quizId, id));
+
       let existing = await findExisting();
       let attempt = existing;
       if (!attempt) {
+        // Each attempt gets its own exam: question subset, question order,
+        // and option order, fixed at start time (proposal §5.2).
+        const layout = buildLayout(questions, quiz.questionsPerAttempt);
         const inserted = await app.db
           .insert(quizAttempts)
-          .values({ quizId: id, studentId: request.user.sub })
+          .values({ quizId: id, studentId: request.user.sub, layout })
           .onConflictDoNothing()
           .returning();
         // Concurrent duplicate start (e.g. a double-fired client effect) loses
@@ -242,15 +277,10 @@ export async function quizRoutes(app: FastifyInstance) {
         return reply.code(409).send({ error: "You have already submitted this quiz" });
       }
 
-      const questions = await app.db
-        .select()
-        .from(quizQuestions)
-        .where(eq(quizQuestions.quizId, id));
-
       return reply.code(existing ? 200 : 201).send({
         attempt: { id: attempt.id, startedAt: attempt.startedAt },
         deadline: attemptDeadline(quiz, attempt).toISOString(),
-        questions: sanitize(questions),
+        questions: serveQuestions(questions, layoutOf(attempt, questions)),
       });
     },
   );
@@ -288,13 +318,19 @@ export async function quizRoutes(app: FastifyInstance) {
         .from(quizQuestions)
         .where(eq(quizQuestions.quizId, row.quiz.id));
 
-      const result = markQuiz(questions, input.answers);
+      // Translate display-indexed answers back through the attempt's layout,
+      // then mark against exactly the questions this attempt was served.
+      const layout = layoutOf(row.attempt, questions);
+      const servedIds = new Set(layout.questionIds);
+      const servedQuestions = questions.filter((q) => servedIds.has(q.id));
+      const canonicalAnswers = toCanonicalAnswers(layout, questions, input.answers);
+      const result = markQuiz(servedQuestions, canonicalAnswers);
 
       await app.db
         .update(quizAttempts)
         .set({
           submittedAt: now,
-          answers: input.answers,
+          answers: canonicalAnswers,
           score: result.score.toFixed(2),
           maxScore: result.maxScore.toFixed(2),
         })
@@ -339,6 +375,59 @@ export async function quizRoutes(app: FastifyInstance) {
         .orderBy(users.fullName);
 
       return reply.send({ attempts: rows });
+    },
+  );
+
+  // Post-hoc answer-pattern analysis (proposal §5.2): flags improbable
+  // similarity clusters for HUMAN review — it accuses nobody by itself.
+  app.get(
+    "/quizzes/:id/integrity",
+    { onRequest: [app.authenticate] },
+    async (request, reply) => {
+      const { id } = idParam.parse(request.params);
+      const quiz = (await app.db.select().from(quizzes).where(eq(quizzes.id, id)).limit(1))[0];
+      if (!quiz) return reply.code(404).send({ error: "Quiz not found" });
+
+      const enrollment = await requireEnrolled(app.db, reply, quiz.courseId, request.user.sub);
+      if (!enrollment) return;
+      if (!canAuthor(enrollment)) {
+        return reply.code(403).send({ error: "Only course staff can run integrity analysis" });
+      }
+
+      const [questions, attemptRows] = await Promise.all([
+        app.db.select().from(quizQuestions).where(eq(quizQuestions.quizId, id)),
+        app.db
+          .select({ attempt: quizAttempts, studentName: users.fullName })
+          .from(quizAttempts)
+          .innerJoin(users, eq(quizAttempts.studentId, users.id))
+          .where(eq(quizAttempts.quizId, id)),
+      ]);
+
+      const submitted = attemptRows.filter((r) => r.attempt.submittedAt);
+      const integrityAttempts: IntegrityAttempt[] = submitted.map(({ attempt, studentName }) => {
+        const answers = (attempt.answers ?? {}) as IntegrityAttempt["answers"];
+        const layout = layoutOf(attempt, questions);
+        const served = layout.questionIds;
+        const marks = markQuiz(
+          questions.filter((q) => served.includes(q.id)),
+          answers,
+        );
+        return {
+          attemptId: attempt.id,
+          studentId: attempt.studentId,
+          studentName,
+          answers,
+          served,
+          correct: Object.fromEntries(marks.perQuestion.map((p) => [p.questionId, p.correct])),
+        };
+      });
+
+      const pairs = analyzeSimilarity(integrityAttempts);
+      return reply.send({
+        analyzedAttempts: integrityAttempts.length,
+        flagged: pairs.filter((p) => p.flagged),
+        pairs: pairs.slice(0, 50),
+      });
     },
   );
 }

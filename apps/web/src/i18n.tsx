@@ -154,6 +154,14 @@ const en = {
   deadlinesClose: "deadlines close together",
   sharedStudentsLabel: "shared students",
   examLabel: "Exam",
+  questionsPerAttempt: "Questions per student (subset of the bank)",
+  allQuestions: "All questions",
+  integrityAnalysis: "Integrity analysis",
+  noSuspicion: "No suspicious similarity detected.",
+  identicalAnswersLabel: "identical answers",
+  identicalWrongLabel: "identical wrong answers",
+  flaggedForReview: "Flagged for review",
+  analyzedAttempts: "attempts analyzed",
 };
 
 const ar: Messages = {
@@ -303,6 +311,14 @@ const ar: Messages = {
   deadlinesClose: "مواعيد متقاربة",
   sharedStudentsLabel: "طلاب مشتركون",
   examLabel: "امتحان",
+  questionsPerAttempt: "عدد الأسئلة لكل طالب (جزء من بنك الأسئلة)",
+  allQuestions: "كل الأسئلة",
+  integrityAnalysis: "تحليل النزاهة",
+  noSuspicion: "لا يوجد تشابه مريب.",
+  identicalAnswersLabel: "إجابات متطابقة",
+  identicalWrongLabel: "إجابات خاطئة متطابقة",
+  flaggedForReview: "بحاجة إلى مراجعة",
+  analyzedAttempts: "محاولة تم تحليلها",
 };
 
 export type Messages = typeof en;

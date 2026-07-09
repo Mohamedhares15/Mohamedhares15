@@ -145,18 +145,22 @@ describe.skipIf(!dbUrl)("quizzes and gradebook", () => {
     expect(res.statusCode).toBe(403);
   });
 
-  it("auto-marks a submission: 3 of 4 correct", async () => {
-    const [mcq, multi, tf, sa] = questions;
+  it("auto-marks a submission: 3 of 4 correct (answering by option text, since order is per-attempt)", async () => {
+    const byKind = (kind: string) => questions.find((q) => q.kind === kind)!;
+    const mcq = byKind("mcq");
+    const multi = byKind("multi");
+    const tf = byKind("true_false");
+    const sa = byKind("short_answer");
     const res = await app.inject({
       method: "POST",
       url: `/api/attempts/${attemptId}/submit`,
       headers: { authorization: `Bearer ${studentToken}` },
       payload: {
         answers: {
-          [mcq!.id]: 1, // correct (+2)
-          [multi!.id]: [0, 2], // correct (+2)
-          [tf!.id]: true, // wrong
-          [sa!.id]: "B-Tree", // correct (+1)
+          [mcq.id]: mcq.options!.indexOf("WHERE"), // correct (+2)
+          [multi.id]: [multi.options!.indexOf("SUM"), multi.options!.indexOf("COUNT")], // correct (+2)
+          [tf.id]: true, // wrong
+          [sa.id]: "B-Tree", // correct (+1)
         },
       },
     });
