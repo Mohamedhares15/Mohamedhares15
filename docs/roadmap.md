@@ -76,7 +76,11 @@ Parity scoped to what the pilot courses actually use, plus attendance.
       take, students see their own clashes. Suggested reschedules and
       advance notifications are the natural next layer
 - [ ] AI Academic Advisor (bylaws-grounded, cites sources, abstains otherwise)
-- [ ] Early-warning signals to advisors (human-in-the-loop)
+- [x] Early-warning signals, first cut: transparent named rules over missed
+      and late submissions, attendance rate, quiz average and trajectory,
+      and the weighted total — evidence attached, flagged to course staff
+      for human follow-up, never automatic action. Scheduled advisor
+      notifications are the next layer
 - [ ] Pilot widens to a full department
 
 ## Phase 3 — Career layer (third semester)

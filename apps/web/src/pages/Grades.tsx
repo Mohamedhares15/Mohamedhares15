@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GradebookRow } from "@eui/shared";
 import { api, ApiError, getToken } from "../api";
-import { useI18n } from "../i18n";
+import { useI18n, type MessageKey } from "../i18n";
 
 interface GradebookResponse {
   assignmentWeightPct: number;
@@ -13,6 +13,74 @@ function cell(earned: number | null | "pending", pendingLabel: string): string {
   if (earned === "pending") return pendingLabel;
   if (earned === null) return "—";
   return String(earned);
+}
+
+interface Warning {
+  studentId: string;
+  studentName: string;
+  riskScore: number;
+  level: "medium" | "high";
+  signals: { kind: string; values: number[] }[];
+}
+
+const SIGNAL_KEYS: Record<string, MessageKey> = {
+  missed_assignments: "sigMissed",
+  late_submissions: "sigLate",
+  low_attendance: "sigAttendance",
+  low_quiz_avg: "sigQuizAvg",
+  quiz_decline: "sigQuizDecline",
+  low_total: "sigTotal",
+};
+
+function signalDetail(signal: { kind: string; values: number[] }): string {
+  const [a, b] = signal.values;
+  switch (signal.kind) {
+    case "missed_assignments":
+    case "late_submissions":
+    case "low_attendance":
+      return `${a}/${b}`;
+    case "quiz_decline":
+      return `${a}% ← ${b}%`;
+    default:
+      return `${a}%`;
+  }
+}
+
+function EarlyWarningCard({ courseId }: { courseId: string }) {
+  const { t } = useI18n();
+  const [warnings, setWarnings] = useState<Warning[] | null>(null);
+
+  useEffect(() => {
+    api<{ warnings: Warning[] }>(`/api/courses/${courseId}/early-warning`)
+      .then((data) => setWarnings(data.warnings))
+      .catch(() => setWarnings([]));
+  }, [courseId]);
+
+  if (!warnings || warnings.length === 0) return null;
+
+  return (
+    <div className="card radar-card">
+      <h2>🚨 {t("earlyWarning")}</h2>
+      {warnings.map((warning) => (
+        <div key={warning.studentId} className="list-item">
+          <div className="row">
+            <strong>{warning.studentName}</strong>
+            <span className={`badge ${warning.level === "high" ? "warn" : ""}`}>
+              {t(warning.level === "high" ? "riskHigh" : "riskMedium")}
+            </span>
+          </div>
+          <span className="muted">
+            {warning.signals
+              .map(
+                (signal) =>
+                  `${t(SIGNAL_KEYS[signal.kind] ?? "other")}: ${signalDetail(signal)}`,
+              )
+              .join(" · ")}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function GradesTab({ courseId, isStaff }: { courseId: string; isStaff: boolean }) {
@@ -86,10 +154,11 @@ export function GradesTab({ courseId, isStaff }: { courseId: string; isStaff: bo
     );
   }
 
-  // Staff view: matrix + weight editor + export.
+  // Staff view: early warnings + matrix + weight editor + export.
   return (
     <>
       {error && <p className="error">{error}</p>}
+      <EarlyWarningCard courseId={courseId} />
       <div className="card row">
         <span>
           <label>{t("assignmentWeight")}</label>

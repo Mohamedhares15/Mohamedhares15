@@ -162,6 +162,15 @@ const en = {
   identicalWrongLabel: "identical wrong answers",
   flaggedForReview: "Flagged for review",
   analyzedAttempts: "attempts analyzed",
+  earlyWarning: "Early warning",
+  riskHigh: "High risk",
+  riskMedium: "Needs attention",
+  sigMissed: "Missed assignments",
+  sigLate: "Late submissions",
+  sigAttendance: "Low attendance",
+  sigQuizAvg: "Low quiz average",
+  sigQuizDecline: "Quiz scores sliding",
+  sigTotal: "Low overall grade",
 };
 
 const ar: Messages = {
@@ -319,6 +328,15 @@ const ar: Messages = {
   identicalWrongLabel: "إجابات خاطئة متطابقة",
   flaggedForReview: "بحاجة إلى مراجعة",
   analyzedAttempts: "محاولة تم تحليلها",
+  earlyWarning: "الإنذار المبكر",
+  riskHigh: "خطر مرتفع",
+  riskMedium: "يحتاج متابعة",
+  sigMissed: "تكليفات لم تُسلَّم",
+  sigLate: "تسليمات متأخرة",
+  sigAttendance: "حضور منخفض",
+  sigQuizAvg: "متوسط اختبارات منخفض",
+  sigQuizDecline: "تراجع درجات الاختبارات",
+  sigTotal: "مجموع منخفض",
 };
 
 export type Messages = typeof en;
