@@ -150,6 +150,10 @@ const en = {
   outcomeCodesLabel: "Learning outcomes (codes, comma-separated)",
   assessmentsLabel: "Assessments",
   generatedLabel: "Generated",
+  workloadRadar: "Workload radar",
+  deadlinesClose: "deadlines close together",
+  sharedStudentsLabel: "shared students",
+  examLabel: "Exam",
 };
 
 const ar: Messages = {
@@ -295,6 +299,10 @@ const ar: Messages = {
   outcomeCodesLabel: "مخرجات التعلم (أكواد مفصولة بفواصل)",
   assessmentsLabel: "التقييمات",
   generatedLabel: "أُنشئ في",
+  workloadRadar: "رادار الأعباء",
+  deadlinesClose: "مواعيد متقاربة",
+  sharedStudentsLabel: "طلاب مشتركون",
+  examLabel: "امتحان",
 };
 
 export type Messages = typeof en;

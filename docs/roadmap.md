@@ -64,8 +64,12 @@ Parity scoped to what the pilot courses actually use, plus attendance.
       mapping, grade distribution, printable. Exact NAQAAE template
       alignment happens with the QA unit as planned
 - [ ] Exam Integrity Engine (per-student equivalent exams, similarity analysis)
-- [ ] Academic Air-Traffic Control (cross-course deadline collision detection —
-      builds on the `/api/calendar` aggregate)
+- [x] Academic Air-Traffic Control, first cut: cross-course deadline
+      collision detection (48h clusters over assignments, quizzes, and
+      exams, weighted by shared students), role-scoped — professors see
+      collisions touching their courses across every course their students
+      take, students see their own clashes. Suggested reschedules and
+      advance notifications are the natural next layer
 - [ ] AI Academic Advisor (bylaws-grounded, cites sources, abstains otherwise)
 - [ ] Early-warning signals to advisors (human-in-the-loop)
 - [ ] Pilot widens to a full department

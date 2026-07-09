@@ -13,23 +13,41 @@ const KIND_KEYS: Record<CalendarItem["kind"], MessageKey> = {
   other: "other",
 };
 
+interface Collision {
+  windowStart: string;
+  windowEnd: string;
+  items: { id: string; courseCode: string; title: string; kind: string; at: string }[];
+  courseCodes: string[];
+  sharedStudents: number;
+  severity: "warning" | "high";
+}
+
+const COLLISION_KIND_KEYS: Record<string, MessageKey> = {
+  assignment: "notifAssignment",
+  quiz: "notifQuiz",
+  exam: "examLabel",
+};
+
 export function DashboardPage() {
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
   const [upcoming, setUpcoming] = useState<CalendarItem[]>([]);
+  const [collisions, setCollisions] = useState<Collision[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const canCreate = user && ["professor", "coordinator", "admin"].includes(user.role);
 
   async function refresh() {
-    const [courseData, calendarData] = await Promise.all([
+    const [courseData, calendarData, radarData] = await Promise.all([
       api<{ courses: CourseSummary[] }>("/api/courses"),
       api<{ items: CalendarItem[] }>("/api/calendar"),
+      api<{ collisions: Collision[] }>("/api/airtraffic/collisions"),
     ]);
     setCourses(courseData.courses);
     const now = new Date().toISOString();
     setUpcoming(calendarData.items.filter((i) => i.startsAt >= now).slice(0, 8));
+    setCollisions(radarData.collisions);
   }
 
   useEffect(() => {
@@ -55,6 +73,39 @@ export function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {collisions.length > 0 && (
+        <div className="card radar-card">
+          <h2>⚠️ {t("workloadRadar")}</h2>
+          {collisions.map((collision, index) => (
+            <div key={index} className="list-item">
+              <div className="row">
+                <strong>
+                  {collision.items.length} {t("deadlinesClose")} —{" "}
+                  {collision.courseCodes.join(" + ")}
+                  <span className={`badge ${collision.severity === "high" ? "warn" : ""}`}>
+                    {new Date(collision.windowStart).toLocaleDateString(locale)}
+                  </span>
+                </strong>
+                <span className="muted">
+                  {collision.sharedStudents} {t("sharedStudentsLabel")}
+                </span>
+              </div>
+              {collision.items.map((item) => (
+                <div key={item.id} className="row" style={{ paddingInlineStart: "1rem" }}>
+                  <span>
+                    <strong>{item.courseCode}</strong> — {item.title}
+                    <span className="badge">
+                      {t(COLLISION_KIND_KEYS[item.kind] ?? "other")}
+                    </span>
+                  </span>
+                  <span className="muted">{new Date(item.at).toLocaleString(locale)}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="card">
         <h2>{t("upcoming")}</h2>

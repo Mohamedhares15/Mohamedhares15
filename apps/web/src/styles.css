@@ -322,3 +322,7 @@ label {
     display: none !important;
   }
 }
+
+.radar-card {
+  border-inline-start: 4px solid var(--accent);
+}
