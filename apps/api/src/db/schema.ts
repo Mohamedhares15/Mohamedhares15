@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   jsonb,
   numeric,
@@ -33,6 +34,12 @@ export const questionKind = pgEnum("question_kind", [
   "multi",
   "true_false",
   "short_answer",
+]);
+export const notificationKind = pgEnum("notification_kind", [
+  "announcement",
+  "assignment",
+  "quiz",
+  "grade",
 ]);
 
 export const users = pgTable(
@@ -227,6 +234,25 @@ export const quizAttempts = pgTable(
     maxScore: numeric("max_score", { precision: 7, scale: 2 }),
   },
   (t) => [uniqueIndex("attempts_quiz_student_idx").on(t.quizId, t.studentId)],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    kind: notificationKind("kind").notNull(),
+    title: varchar("title", { length: 300 }).notNull(),
+    body: text("body").notNull().default(""),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_user_created_idx").on(t.userId, t.createdAt)],
 );
 
 export const courseEvents = pgTable("course_events", {

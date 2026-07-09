@@ -226,3 +226,70 @@ label {
   border-color: rgba(255, 255, 255, 0.6);
   color: #fff;
 }
+
+.bell-wrap {
+  position: relative;
+}
+
+.bell-button {
+  position: relative;
+  font-size: 1rem;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  background: var(--danger);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  padding: 0.05rem 0.35rem;
+  font-weight: 700;
+}
+
+.bell-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: min(360px, 90vw);
+  max-height: 420px;
+  overflow-y: auto;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.8rem;
+  box-shadow: 0 8px 24px rgba(10, 25, 50, 0.18);
+  z-index: 50;
+  text-align: start;
+}
+
+.bell-item {
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0.6rem 0.2rem;
+  text-align: start;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.bell-item:hover {
+  background: var(--bg);
+}
+
+.bell-item.unread {
+  background: #eef3fb;
+}
+
+.bell-item .bell-body {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

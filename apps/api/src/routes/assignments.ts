@@ -9,11 +9,13 @@ import {
 import {
   assignmentOutcomes,
   assignments,
+  courses,
   learningOutcomes,
   submissions,
   users,
 } from "../db/schema";
 import { canAuthor, canGrade, requireEnrolled } from "../lib/access";
+import { notifyCourse, notifyUser } from "../lib/notify";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -112,6 +114,15 @@ export async function assignmentRoutes(app: FastifyInstance) {
             .onConflictDoNothing();
         }
         return assignment;
+      });
+
+      const course = (
+        await app.db.select().from(courses).where(eq(courses.id, id)).limit(1)
+      )[0];
+      await notifyCourse({ db: app.db, mailer: app.mailer, log: app.log }, id, request.user.sub, {
+        kind: "assignment",
+        title: `${course?.code ?? ""}: ${created.title}`,
+        body: created.dueAt.toISOString(),
       });
 
       return reply.code(201).send({ assignment: created });
@@ -247,6 +258,24 @@ export async function assignmentRoutes(app: FastifyInstance) {
         })
         .where(eq(submissions.id, id))
         .returning();
+
+      const course = (
+        await app.db
+          .select()
+          .from(courses)
+          .where(eq(courses.id, row.assignment.courseId))
+          .limit(1)
+      )[0];
+      await notifyUser(
+        { db: app.db, mailer: app.mailer, log: app.log },
+        row.assignment.courseId,
+        row.submission.studentId,
+        {
+          kind: "grade",
+          title: `${course?.code ?? ""}: ${row.assignment.title}`,
+          body: `${input.grade}/${row.assignment.points}`,
+        },
+      );
 
       return reply.send({ submission: updated[0] });
     },

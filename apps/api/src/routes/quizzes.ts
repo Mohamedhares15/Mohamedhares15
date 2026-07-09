@@ -7,9 +7,10 @@ import {
   type StudentQuestion,
   type QuizQuestionInput,
 } from "@eui/shared";
-import { quizAttempts, quizQuestions, quizzes, users } from "../db/schema";
+import { courses, quizAttempts, quizQuestions, quizzes, users } from "../db/schema";
 import { canAuthor, requireEnrolled } from "../lib/access";
 import { markQuiz, type QuestionConfig } from "../lib/marking";
+import { notifyCourse } from "../lib/notify";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -148,6 +149,13 @@ export async function quizRoutes(app: FastifyInstance) {
         })),
       );
       return inserted[0]!;
+    });
+
+    const course = (await app.db.select().from(courses).where(eq(courses.id, id)).limit(1))[0];
+    await notifyCourse({ db: app.db, mailer: app.mailer, log: app.log }, id, request.user.sub, {
+      kind: "quiz",
+      title: `${course?.code ?? ""}: ${quiz.title}`,
+      body: quiz.closesAt.toISOString(),
     });
 
     return reply.code(201).send({ quiz });

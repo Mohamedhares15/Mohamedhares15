@@ -42,7 +42,10 @@ Parity scoped to what the pilot courses actually use, plus attendance.
 - [x] Offline mode: installable PWA, precached app shell, network-first API
       cache — dashboard, deadlines, and visited course pages readable with
       no connection
-- [ ] Notifications: in-app + email
+- [x] Notifications: in-app bell with unread count, generated on
+      announcements, new assignments, quizzes, and grades; email mirror
+      behind a mailer interface (activates when IT provides an SMTP relay,
+      silent no-op until then)
 - [ ] Proof-of-Presence pilot (native companion app)
 - [ ] Independent security assessment before any production data
 

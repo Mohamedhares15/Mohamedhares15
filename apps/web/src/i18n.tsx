@@ -116,6 +116,12 @@ const en = {
   pagesLabel: "Pages",
   quizzesSkipped: "Quizzes not imported",
   importDone: "Import complete",
+  notificationsTitle: "Notifications",
+  noNotifications: "No notifications yet.",
+  notifAnnouncement: "Announcement",
+  notifAssignment: "Assignment",
+  notifQuiz: "Quiz",
+  notifGrade: "Grade",
 };
 
 const ar: Messages = {
@@ -227,6 +233,12 @@ const ar: Messages = {
   pagesLabel: "الصفحات",
   quizzesSkipped: "اختبارات لم تُستورد",
   importDone: "اكتمل الاستيراد",
+  notificationsTitle: "الإشعارات",
+  noNotifications: "لا توجد إشعارات بعد.",
+  notifAnnouncement: "إعلان",
+  notifAssignment: "تكليف",
+  notifQuiz: "اختبار",
+  notifGrade: "درجة",
 };
 
 export type Messages = typeof en;

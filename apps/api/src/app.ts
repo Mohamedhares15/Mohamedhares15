@@ -7,6 +7,7 @@ import type { Role } from "@eui/shared";
 import type { Config } from "./config";
 import { createDb, type Db } from "./db/client";
 import { LocalFileStorage, type FileStorage } from "./lib/storage";
+import { createMailer, type Mailer } from "./lib/mailer";
 import { authRoutes } from "./routes/auth";
 import { courseRoutes } from "./routes/courses";
 import { announcementRoutes } from "./routes/announcements";
@@ -15,6 +16,7 @@ import { assignmentRoutes } from "./routes/assignments";
 import { quizRoutes } from "./routes/quizzes";
 import { gradebookRoutes } from "./routes/gradebook";
 import { importCanvasRoutes } from "./routes/importCanvas";
+import { notificationRoutes } from "./routes/notifications";
 import { calendarRoutes } from "./routes/calendar";
 
 declare module "fastify" {
@@ -22,6 +24,7 @@ declare module "fastify" {
     db: Db;
     config: Config;
     storage: FileStorage;
+    mailer: Mailer;
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
@@ -46,6 +49,7 @@ export async function buildApp(config: Config) {
   });
 
   app.decorate("storage", new LocalFileStorage(config.STORAGE_DIR));
+  app.decorate("mailer", createMailer(config));
 
   await app.register(cors, { origin: true });
   await app.register(jwt, { secret: config.JWT_SECRET });
@@ -84,6 +88,7 @@ export async function buildApp(config: Config) {
   await app.register(quizRoutes, { prefix: "/api" });
   await app.register(gradebookRoutes, { prefix: "/api" });
   await app.register(importCanvasRoutes, { prefix: "/api" });
+  await app.register(notificationRoutes, { prefix: "/api" });
   await app.register(calendarRoutes, { prefix: "/api" });
 
   return app;

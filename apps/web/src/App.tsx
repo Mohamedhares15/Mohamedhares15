@@ -1,6 +1,7 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import { useI18n } from "./i18n";
+import { NotificationsBell } from "./Notifications";
 import { LoginPage } from "./pages/Login";
 import { DashboardPage } from "./pages/Dashboard";
 import { CoursePage } from "./pages/Course";
@@ -33,6 +34,7 @@ export function App() {
         </Link>
         <div className="actions">
           <span>{user.fullName}</span>
+          <NotificationsBell />
           <LanguageSwitch />
           <button type="button" className="ghost" onClick={logout}>
             {t("logout")}

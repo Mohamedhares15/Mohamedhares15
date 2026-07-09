@@ -2,8 +2,9 @@ import type { FastifyInstance } from "fastify";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { createAnnouncementSchema } from "@eui/shared";
-import { announcements, users } from "../db/schema";
+import { announcements, courses, users } from "../db/schema";
 import { canAuthor, requireEnrolled } from "../lib/access";
+import { notifyCourse } from "../lib/notify";
 
 const idParam = z.object({ id: z.string().uuid() });
 
@@ -49,6 +50,15 @@ export async function announcementRoutes(app: FastifyInstance) {
         .insert(announcements)
         .values({ courseId: id, authorId: request.user.sub, ...input })
         .returning();
+
+      const course = (
+        await app.db.select().from(courses).where(eq(courses.id, id)).limit(1)
+      )[0];
+      await notifyCourse({ db: app.db, mailer: app.mailer, log: app.log }, id, request.user.sub, {
+        kind: "announcement",
+        title: `${course?.code ?? ""}: ${input.title}`,
+        body: input.body,
+      });
 
       return reply.code(201).send({ announcement: inserted[0] });
     },
