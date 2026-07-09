@@ -171,6 +171,14 @@ const en = {
   sigQuizAvg: "Low quiz average",
   sigQuizDecline: "Quiz scores sliding",
   sigTotal: "Low overall grade",
+  skills: "Skills",
+  mySkills: "My skill graph",
+  skillsIntro:
+    "Verified competencies from your graded coursework — grades explained, not replaced.",
+  demonstrated: "Demonstrated",
+  inProgress: "In progress",
+  evidenceLabel: "Evidence",
+  noSkills: "No graded, outcome-tagged work yet — your skill graph grows as your work is graded.",
 };
 
 const ar: Messages = {
@@ -337,6 +345,13 @@ const ar: Messages = {
   sigQuizAvg: "متوسط اختبارات منخفض",
   sigQuizDecline: "تراجع درجات الاختبارات",
   sigTotal: "مجموع منخفض",
+  skills: "المهارات",
+  mySkills: "خريطة مهاراتي",
+  skillsIntro: "كفاءات موثقة من أعمالك المصححة — الدرجات مُفسَّرة لا مُستبدلة.",
+  demonstrated: "مُثبتة",
+  inProgress: "قيد الاكتساب",
+  evidenceLabel: "الأدلة",
+  noSkills: "لا توجد أعمال مصححة مرتبطة بمخرجات بعد — تنمو خريطة مهاراتك مع تصحيح أعمالك.",
 };
 
 export type Messages = typeof en;

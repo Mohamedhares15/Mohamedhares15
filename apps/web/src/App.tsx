@@ -5,6 +5,7 @@ import { NotificationsBell } from "./Notifications";
 import { LoginPage } from "./pages/Login";
 import { DashboardPage } from "./pages/Dashboard";
 import { CoursePage } from "./pages/Course";
+import { SkillsPage } from "./pages/Skills";
 
 function LanguageSwitch() {
   const { locale, setLocale } = useI18n();
@@ -29,9 +30,16 @@ export function App() {
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand">
-          {t("appName")}
-        </Link>
+        <span>
+          <Link to="/" className="brand">
+            {t("appName")}
+          </Link>
+          {user.role === "student" && (
+            <Link to="/skills" style={{ color: "#fff", marginInlineStart: "1.2rem" }}>
+              {t("skills")}
+            </Link>
+          )}
+        </span>
         <div className="actions">
           <span>{user.fullName}</span>
           <NotificationsBell />
@@ -44,6 +52,7 @@ export function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/skills" element={<SkillsPage />} />
           <Route path="/courses/:id" element={<CoursePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

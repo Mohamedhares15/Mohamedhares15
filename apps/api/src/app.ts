@@ -21,6 +21,7 @@ import { attendanceRoutes } from "./routes/attendance";
 import { accreditationRoutes } from "./routes/accreditation";
 import { airtrafficRoutes } from "./routes/airtraffic";
 import { earlyWarningRoutes } from "./routes/earlywarning";
+import { skillRoutes } from "./routes/skills";
 import { calendarRoutes } from "./routes/calendar";
 
 declare module "fastify" {
@@ -97,6 +98,7 @@ export async function buildApp(config: Config) {
   await app.register(accreditationRoutes, { prefix: "/api" });
   await app.register(airtrafficRoutes, { prefix: "/api" });
   await app.register(earlyWarningRoutes, { prefix: "/api" });
+  await app.register(skillRoutes, { prefix: "/api" });
   await app.register(calendarRoutes, { prefix: "/api" });
 
   return app;

@@ -85,7 +85,10 @@ Parity scoped to what the pilot courses actually use, plus attendance.
 
 ## Phase 3 — Career layer (third semester)
 
-- [ ] Skill Graph (verified competency map fed by real coursework)
+- [x] Skill Graph, first cut: per-student competency map computed from
+      graded, outcome-tagged coursework — attainment per outcome with the
+      evidence attached, demonstrated at >=60%; student-facing /skills page.
+      University-signed export for employers is the next layer
 - [ ] Career GPS: market X-ray, personal GPS, job-posting fit reports
 - [ ] Real-work engine (legal structure scoped in Phase 0)
 - [ ] Interview Studio
