@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import type { CourseRole } from "@eui/shared";
-import { api, ApiError } from "../api";
+import { api, ApiError, getToken } from "../api";
 import { useI18n } from "../i18n";
 import { QuizzesTab } from "./Quizzes";
 import { GradesTab } from "./Grades";
@@ -31,7 +31,9 @@ interface Material {
   id: string;
   title: string;
   kind: string;
-  url: string;
+  url: string | null;
+  fileName: string | null;
+  sizeBytes: number | null;
 }
 
 interface Assignment {
@@ -322,11 +324,20 @@ function AssignmentCard({
   );
 }
 
+function formatSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${bytes} B`;
+}
+
 function MaterialsTab({ courseId, isStaff }: { courseId: string; isStaff: boolean }) {
   const { t } = useI18n();
   const [items, setItems] = useState<Material[] | null>(null);
-  const [form, setForm] = useState({ title: "", kind: "link", url: "" });
+  const [mode, setMode] = useState<"link" | "file">("link");
+  const [form, setForm] = useState({ title: "", url: "" });
+  const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     const data = await api<{ materials: Material[] }>(`/api/courses/${courseId}/materials`);
@@ -341,13 +352,53 @@ function MaterialsTab({ courseId, isStaff }: { courseId: string; isStaff: boolea
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    setBusy(true);
     try {
-      await api(`/api/courses/${courseId}/materials`, { method: "POST", body: form });
-      setForm({ title: "", kind: "link", url: "" });
+      if (mode === "link") {
+        await api(`/api/courses/${courseId}/materials`, {
+          method: "POST",
+          body: { title: form.title, kind: "link", url: form.url },
+        });
+      } else {
+        if (!file) return;
+        const body = new FormData();
+        body.append("title", form.title);
+        body.append("file", file);
+        const res = await fetch(`/api/courses/${courseId}/materials/upload`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${getToken()}` },
+          body,
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new ApiError(res.status, data.error ?? t("errorGeneric"));
+        }
+      }
+      setForm({ title: "", url: "" });
+      setFile(null);
       await refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("errorGeneric"));
+    } finally {
+      setBusy(false);
     }
+  }
+
+  async function download(material: Material) {
+    const res = await fetch(`/api/materials/${material.id}/download`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    if (!res.ok) {
+      setError(t("errorGeneric"));
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = material.fileName ?? material.title;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   if (items === null) return <p>{t("loading")}</p>;
@@ -362,17 +413,37 @@ function MaterialsTab({ courseId, isStaff }: { courseId: string; isStaff: boolea
             <input
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              required
+              required={mode === "link"}
             />
-            <label>{t("link")}</label>
-            <input
-              type="url"
-              value={form.url}
-              onChange={(e) => setForm({ ...form, url: e.target.value })}
-              required
-            />
+            <label>{t("questionKind")}</label>
+            <select value={mode} onChange={(e) => setMode(e.target.value as "link" | "file")}>
+              <option value="link">{t("link")}</option>
+              <option value="file">{t("fileLabel")}</option>
+            </select>
+            {mode === "link" ? (
+              <>
+                <label>{t("link")}</label>
+                <input
+                  type="url"
+                  value={form.url}
+                  onChange={(e) => setForm({ ...form, url: e.target.value })}
+                  required
+                />
+              </>
+            ) : (
+              <>
+                <label>{t("fileLabel")}</label>
+                <input
+                  type="file"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  required
+                />
+              </>
+            )}
             {error && <p className="error">{error}</p>}
-            <button type="submit">{t("create")}</button>
+            <button type="submit" disabled={busy}>
+              {mode === "file" ? t("uploadFile") : t("create")}
+            </button>
           </form>
         </div>
       )}
@@ -381,11 +452,18 @@ function MaterialsTab({ courseId, isStaff }: { courseId: string; isStaff: boolea
         <div key={m.id} className="card row">
           <span>
             {m.title}
-            <span className="badge">{m.kind}</span>
+            <span className="badge">{m.kind === "file" ? t("fileLabel") : m.kind}</span>
+            {m.sizeBytes !== null && <span className="muted"> {formatSize(m.sizeBytes)}</span>}
           </span>
-          <a href={m.url} target="_blank" rel="noreferrer">
-            {t("open")}
-          </a>
+          {m.kind === "file" ? (
+            <button type="button" onClick={() => void download(m)}>
+              {t("download")}
+            </button>
+          ) : (
+            <a href={m.url ?? "#"} target="_blank" rel="noreferrer">
+              {t("open")}
+            </a>
+          )}
         </div>
       ))}
     </>

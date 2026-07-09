@@ -1,10 +1,12 @@
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
+import multipart from "@fastify/multipart";
 import { ZodError } from "zod";
 import type { Role } from "@eui/shared";
 import type { Config } from "./config";
 import { createDb, type Db } from "./db/client";
+import { LocalFileStorage, type FileStorage } from "./lib/storage";
 import { authRoutes } from "./routes/auth";
 import { courseRoutes } from "./routes/courses";
 import { announcementRoutes } from "./routes/announcements";
@@ -18,6 +20,7 @@ declare module "fastify" {
   interface FastifyInstance {
     db: Db;
     config: Config;
+    storage: FileStorage;
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
@@ -41,8 +44,11 @@ export async function buildApp(config: Config) {
     await sql.end();
   });
 
+  app.decorate("storage", new LocalFileStorage(config.STORAGE_DIR));
+
   await app.register(cors, { origin: true });
   await app.register(jwt, { secret: config.JWT_SECRET });
+  await app.register(multipart, { limits: { fileSize: 50 * 1024 * 1024, files: 1 } });
 
   app.decorate("authenticate", async (request: FastifyRequest, reply: FastifyReply) => {
     try {

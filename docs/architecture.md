@@ -62,14 +62,20 @@ the `Messages` type makes a missing translation a compile error. Switching to
 Arabic flips `document.dir` to `rtl` — layout uses logical CSS properties so the
 whole interface mirrors correctly.
 
+**Files live behind a storage interface.** Uploads stream to `FileStorage`
+(local disk in the pilot, `STORAGE_DIR`); downloads stream back through an
+authenticated route that checks enrollment first — files are never publicly
+addressable. Swapping in university-controlled object storage is one new
+implementation of the same interface, an IT-department decision per §8.
+
+**Offline is a cache layer, not a rewrite.** The web app is an installable PWA:
+the app shell is precached, and GET `/api` responses are cached network-first
+with a 4-second timeout, so everything a student has already seen — dashboard,
+deadlines, course pages — stays readable on the metro (§2.3). Writes still
+require a connection; offline queueing of submissions is future work.
+
 ## What is deliberately NOT here yet
 
-- **File storage** — materials are links for now; object storage (S3-compatible,
-  university-hosted) lands with the requirements study, since storage placement
-  is an IT-department decision.
-- **Offline mode / PWA service worker** — planned for Phase 1 hardening once the
-  data model settles; the SPA architecture (all data over `/api`) was chosen so
-  a service-worker cache layer slots in without restructuring.
 - **Proof-of-Presence** — requires the native companion app (proposal §3, §5.1);
   the API is where its attendance sessions will live, as a new route module.
 - **Anything AI** — advising, question generation, early-warning signals all

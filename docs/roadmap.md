@@ -31,9 +31,13 @@ Parity scoped to what the pilot courses actually use, plus attendance.
       answer keys that never leave the server
 - [x] Gradebook: per-course category weighting, instructor matrix,
       student-facing view, CSV export
-- [ ] File storage for materials (university-controlled object storage)
+- [x] File storage for materials: authenticated upload/download behind
+      enrollment, local-disk implementation behind a storage interface
+      (university object storage swaps in during Phase 0's IT review)
 - [ ] Canvas content import tool (the pilot professors do nothing twice)
-- [ ] Offline mode: service worker, downloadable materials, cached deadlines
+- [x] Offline mode: installable PWA, precached app shell, network-first API
+      cache — dashboard, deadlines, and visited course pages readable with
+      no connection
 - [ ] Notifications: in-app + email
 - [ ] Proof-of-Presence pilot (native companion app)
 - [ ] Independent security assessment before any production data

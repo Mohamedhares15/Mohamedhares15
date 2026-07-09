@@ -105,6 +105,10 @@ const en = {
   attempts: "Attempts",
   noQuizzes: "No quizzes yet.",
   noGrades: "No graded items yet.",
+  uploadFile: "Upload file",
+  download: "Download",
+  fileLabel: "File",
+  offlineReady: "Available offline",
 };
 
 const ar: Messages = {
@@ -205,6 +209,10 @@ const ar: Messages = {
   attempts: "المحاولات",
   noQuizzes: "لا توجد اختبارات بعد.",
   noGrades: "لا توجد درجات بعد.",
+  uploadFile: "رفع ملف",
+  download: "تنزيل",
+  fileLabel: "ملف",
+  offlineReady: "متاح دون اتصال",
 };
 
 export type Messages = typeof en;

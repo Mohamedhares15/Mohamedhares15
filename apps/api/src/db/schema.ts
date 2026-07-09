@@ -90,7 +90,13 @@ export const materials = pgTable("materials", {
     .references(() => courses.id, { onDelete: "cascade" }),
   title: varchar("title", { length: 300 }).notNull(),
   kind: materialKind("kind").notNull(),
-  url: text("url").notNull(),
+  // kind=link/video: url is set. kind=file: the storage columns are set and
+  // clients download through the authenticated /materials/:id/download route.
+  url: text("url"),
+  storageKey: text("storage_key"),
+  fileName: varchar("file_name", { length: 300 }),
+  mimeType: varchar("mime_type", { length: 255 }),
+  sizeBytes: integer("size_bytes"),
   createdBy: uuid("created_by")
     .notNull()
     .references(() => users.id),

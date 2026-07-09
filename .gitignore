@@ -10,3 +10,4 @@ coverage/
 .turbo/
 .vite/
 drizzle/meta/
+data/
