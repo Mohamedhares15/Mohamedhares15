@@ -130,6 +130,118 @@ export const gradeSubmissionSchema = z.object({
 export type GradeSubmissionInput = z.infer<typeof gradeSubmissionSchema>;
 
 // ---------------------------------------------------------------------------
+// Quizzes
+// ---------------------------------------------------------------------------
+
+export const QUESTION_KINDS = ["mcq", "multi", "true_false", "short_answer"] as const;
+export type QuestionKind = (typeof QUESTION_KINDS)[number];
+
+const questionBase = {
+  prompt: z.string().trim().min(1).max(5000),
+  points: z.number().int().min(1).max(100).default(1),
+};
+
+export const quizQuestionInputSchema = z
+  .discriminatedUnion("kind", [
+    z.object({
+      kind: z.literal("mcq"),
+      ...questionBase,
+      options: z.array(z.string().trim().min(1).max(1000)).min(2).max(10),
+      correctIndex: z.number().int().min(0),
+    }),
+    z.object({
+      kind: z.literal("multi"),
+      ...questionBase,
+      options: z.array(z.string().trim().min(1).max(1000)).min(2).max(10),
+      correctIndices: z.array(z.number().int().min(0)).min(1),
+    }),
+    z.object({
+      kind: z.literal("true_false"),
+      ...questionBase,
+      correctAnswer: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("short_answer"),
+      ...questionBase,
+      acceptedAnswers: z.array(z.string().trim().min(1).max(1000)).min(1).max(20),
+    }),
+  ])
+  .superRefine((q, ctx) => {
+    if (q.kind === "mcq" && q.correctIndex >= q.options.length) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "correctIndex out of range" });
+    }
+    if (q.kind === "multi" && q.correctIndices.some((i) => i >= q.options.length)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "correctIndices out of range" });
+    }
+  });
+export type QuizQuestionInput = z.infer<typeof quizQuestionInputSchema>;
+
+export const createQuizSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  description: z.string().trim().max(10000).default(""),
+  opensAt: z.coerce.date().optional(),
+  closesAt: z.coerce.date(),
+  timeLimitMinutes: z.number().int().min(1).max(600).nullable().default(null),
+  questions: z.array(quizQuestionInputSchema).min(1).max(200),
+});
+export type CreateQuizInput = z.infer<typeof createQuizSchema>;
+
+/** A student's answer: option index, option indices, boolean, or free text. */
+export const quizAnswerSchema = z.union([
+  z.number().int().min(0),
+  z.array(z.number().int().min(0)),
+  z.boolean(),
+  z.string().max(5000),
+]);
+export type QuizAnswer = z.infer<typeof quizAnswerSchema>;
+
+export const submitQuizSchema = z.object({
+  answers: z.record(z.string().uuid(), quizAnswerSchema),
+});
+export type SubmitQuizInput = z.infer<typeof submitQuizSchema>;
+
+/** What a student taking the quiz is allowed to see — never the answer key. */
+export interface StudentQuestion {
+  id: string;
+  kind: QuestionKind;
+  prompt: string;
+  options: string[] | null;
+  points: number;
+  position: number;
+}
+
+// ---------------------------------------------------------------------------
+// Gradebook
+// ---------------------------------------------------------------------------
+
+export const updateCourseWeightsSchema = z.object({
+  /** Percentage weight of assignments; quizzes get the remainder. */
+  assignmentWeightPct: z.number().int().min(0).max(100),
+});
+export type UpdateCourseWeightsInput = z.infer<typeof updateCourseWeightsSchema>;
+
+export interface GradebookItemGrade {
+  itemId: string;
+  itemType: "assignment" | "quiz";
+  title: string;
+  points: number;
+  /** null = not submitted/attempted, "pending" = submitted awaiting grading */
+  earned: number | null | "pending";
+}
+
+export interface GradebookRow {
+  studentId: string;
+  studentName: string;
+  studentEmail: string;
+  items: GradebookItemGrade[];
+  /** Percentages per category; null when the category has no graded items. */
+  assignmentPct: number | null;
+  quizPct: number | null;
+  /** Weighted total across the categories that exist. */
+  totalPct: number | null;
+}
+
+// ---------------------------------------------------------------------------
 // Calendar
 // ---------------------------------------------------------------------------
 

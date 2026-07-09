@@ -26,8 +26,11 @@ concrete — something stakeholders can click, not a slide.
 
 Parity scoped to what the pilot courses actually use, plus attendance.
 
-- [ ] Quizzes: question banks, timed quizzes, auto-marking
-- [ ] Gradebook: weighting schemes, exports, student-facing view
+- [x] Quizzes: question banks (MCQ, multi-select, true/false, short answer),
+      timed attempts with open/close windows, deterministic auto-marking,
+      answer keys that never leave the server
+- [x] Gradebook: per-course category weighting, instructor matrix,
+      student-facing view, CSV export
 - [ ] File storage for materials (university-controlled object storage)
 - [ ] Canvas content import tool (the pilot professors do nothing twice)
 - [ ] Offline mode: service worker, downloadable materials, cached deadlines

@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import type { CourseRole } from "@eui/shared";
 import { api, ApiError } from "../api";
 import { useI18n } from "../i18n";
+import { QuizzesTab } from "./Quizzes";
+import { GradesTab } from "./Grades";
 
 interface CourseDetail {
   course: {
@@ -46,7 +48,7 @@ interface Assignment {
   } | null;
 }
 
-type Tab = "announcements" | "assignments" | "materials";
+type Tab = "announcements" | "assignments" | "quizzes" | "grades" | "materials";
 
 export function CoursePage() {
   const { id } = useParams<{ id: string }>();
@@ -83,20 +85,24 @@ export function CoursePage() {
       )}
 
       <div className="tabs">
-        {(["announcements", "assignments", "materials"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            className={tab === name ? "active" : ""}
-            onClick={() => setTab(name)}
-          >
-            {t(name)}
-          </button>
-        ))}
+        {(["announcements", "assignments", "quizzes", "grades", "materials"] as const).map(
+          (name) => (
+            <button
+              key={name}
+              type="button"
+              className={tab === name ? "active" : ""}
+              onClick={() => setTab(name)}
+            >
+              {t(name)}
+            </button>
+          ),
+        )}
       </div>
 
       {tab === "announcements" && <AnnouncementsTab courseId={id} isStaff={isStaff} />}
       {tab === "assignments" && <AssignmentsTab courseId={id} isStaff={isStaff} />}
+      {tab === "quizzes" && <QuizzesTab courseId={id} isStaff={isStaff} />}
+      {tab === "grades" && <GradesTab courseId={id} isStaff={isStaff} />}
       {tab === "materials" && <MaterialsTab courseId={id} isStaff={isStaff} />}
     </>
   );

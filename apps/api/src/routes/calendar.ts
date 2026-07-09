@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { eq, inArray } from "drizzle-orm";
 import type { CalendarItem } from "@eui/shared";
-import { assignments, courseEvents, courses, enrollments } from "../db/schema";
+import { assignments, courseEvents, courses, enrollments, quizzes } from "../db/schema";
 
 /**
  * The unified calendar from proposal Section 4: lectures, labs, exams, and
@@ -22,9 +22,10 @@ export async function calendarRoutes(app: FastifyInstance) {
     const courseIds = myCourses.map((c) => c.courseId);
     const codeByCourse = new Map(myCourses.map((c) => [c.courseId, c.code]));
 
-    const [events, deadlines] = await Promise.all([
+    const [events, deadlines, quizRows] = await Promise.all([
       app.db.select().from(courseEvents).where(inArray(courseEvents.courseId, courseIds)),
       app.db.select().from(assignments).where(inArray(assignments.courseId, courseIds)),
+      app.db.select().from(quizzes).where(inArray(quizzes.courseId, courseIds)),
     ]);
 
     const items: CalendarItem[] = [
@@ -46,6 +47,17 @@ export async function calendarRoutes(app: FastifyInstance) {
         startsAt: a.dueAt.toISOString(),
         endsAt: null,
       })),
+      ...quizRows
+        .filter((q) => q.published)
+        .map((q) => ({
+          id: q.id,
+          courseId: q.courseId,
+          courseCode: codeByCourse.get(q.courseId) ?? "",
+          kind: "deadline" as const,
+          title: q.title,
+          startsAt: q.closesAt.toISOString(),
+          endsAt: null,
+        })),
     ].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
     return { items };

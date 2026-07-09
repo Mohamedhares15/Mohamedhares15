@@ -1,6 +1,7 @@
 import {
   boolean,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -27,6 +28,12 @@ export const userRole = pgEnum("user_role", [
 export const courseRole = pgEnum("course_role", ["student", "ta", "instructor"]);
 export const materialKind = pgEnum("material_kind", ["file", "link", "video"]);
 export const eventKind = pgEnum("event_kind", ["lecture", "lab", "exam", "other"]);
+export const questionKind = pgEnum("question_kind", [
+  "mcq",
+  "multi",
+  "true_false",
+  "short_answer",
+]);
 
 export const users = pgTable(
   "users",
@@ -51,6 +58,8 @@ export const courses = pgTable(
     titleAr: varchar("title_ar", { length: 300 }).notNull(),
     description: text("description").notNull().default(""),
     term: varchar("term", { length: 50 }).notNull(),
+    // Gradebook weighting: assignments get this %, quizzes get the remainder.
+    assignmentWeightPct: integer("assignment_weight_pct").notNull().default(50),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id),
@@ -161,6 +170,57 @@ export const assignmentOutcomes = pgTable(
       .references(() => learningOutcomes.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.assignmentId, t.outcomeId] })],
+);
+
+export const quizzes = pgTable("quizzes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 300 }).notNull(),
+  description: text("description").notNull().default(""),
+  opensAt: timestamp("opens_at", { withTimezone: true }),
+  closesAt: timestamp("closes_at", { withTimezone: true }).notNull(),
+  timeLimitMinutes: integer("time_limit_minutes"),
+  published: boolean("published").notNull().default(true),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const quizQuestions = pgTable("quiz_questions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  quizId: uuid("quiz_id")
+    .notNull()
+    .references(() => quizzes.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  kind: questionKind("kind").notNull(),
+  prompt: text("prompt").notNull(),
+  // Kind-specific data: options / correctIndex / correctIndices /
+  // correctAnswer / acceptedAnswers. The answer key never leaves the server.
+  config: jsonb("config").notNull(),
+  points: integer("points").notNull().default(1),
+});
+
+export const quizAttempts = pgTable(
+  "quiz_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    // { [questionId]: answer } as submitted by the student
+    answers: jsonb("answers"),
+    score: numeric("score", { precision: 7, scale: 2 }),
+    maxScore: numeric("max_score", { precision: 7, scale: 2 }),
+  },
+  (t) => [uniqueIndex("attempts_quiz_student_idx").on(t.quizId, t.studentId)],
 );
 
 export const courseEvents = pgTable("course_events", {

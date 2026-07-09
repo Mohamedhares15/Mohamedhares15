@@ -1,0 +1,305 @@
+import type { FastifyInstance } from "fastify";
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import {
+  createQuizSchema,
+  submitQuizSchema,
+  type StudentQuestion,
+  type QuizQuestionInput,
+} from "@eui/shared";
+import { quizAttempts, quizQuestions, quizzes, users } from "../db/schema";
+import { canAuthor, requireEnrolled } from "../lib/access";
+import { markQuiz, type QuestionConfig } from "../lib/marking";
+
+const idParam = z.object({ id: z.string().uuid() });
+
+/** Grace period on top of the deadline for network latency. */
+const SUBMIT_GRACE_MS = 30_000;
+
+function toConfig(q: QuizQuestionInput): QuestionConfig {
+  switch (q.kind) {
+    case "mcq":
+      return { options: q.options, correctIndex: q.correctIndex };
+    case "multi":
+      return { options: q.options, correctIndices: q.correctIndices };
+    case "true_false":
+      return { correctAnswer: q.correctAnswer };
+    case "short_answer":
+      return { acceptedAnswers: q.acceptedAnswers };
+  }
+}
+
+function sanitize(rows: (typeof quizQuestions.$inferSelect)[]): StudentQuestion[] {
+  return rows
+    .sort((a, b) => a.position - b.position)
+    .map((q) => ({
+      id: q.id,
+      kind: q.kind,
+      prompt: q.prompt,
+      options: (q.config as QuestionConfig).options ?? null,
+      points: q.points,
+      position: q.position,
+    }));
+}
+
+function attemptDeadline(
+  quiz: typeof quizzes.$inferSelect,
+  attempt: typeof quizAttempts.$inferSelect,
+): Date {
+  const byLimit = quiz.timeLimitMinutes
+    ? attempt.startedAt.getTime() + quiz.timeLimitMinutes * 60_000
+    : Infinity;
+  return new Date(Math.min(byLimit, quiz.closesAt.getTime()));
+}
+
+export async function quizRoutes(app: FastifyInstance) {
+  app.get("/courses/:id/quizzes", { onRequest: [app.authenticate] }, async (request, reply) => {
+    const { id } = idParam.parse(request.params);
+    const enrollment = await requireEnrolled(app.db, reply, id, request.user.sub);
+    if (!enrollment) return;
+
+    const isStaff = canAuthor(enrollment);
+    const list = await app.db
+      .select()
+      .from(quizzes)
+      .where(
+        isStaff
+          ? eq(quizzes.courseId, id)
+          : and(eq(quizzes.courseId, id), eq(quizzes.published, true)),
+      )
+      .orderBy(quizzes.closesAt);
+
+    const mine =
+      list.length > 0
+        ? await app.db
+            .select()
+            .from(quizAttempts)
+            .where(
+              and(
+                eq(quizAttempts.studentId, request.user.sub),
+                inArray(
+                  quizAttempts.quizId,
+                  list.map((quiz) => quiz.id),
+                ),
+              ),
+            )
+        : [];
+    const mineByQuiz = new Map(mine.map((a) => [a.quizId, a]));
+
+    return reply.send({
+      quizzes: list.map((quiz) => {
+        const attempt = mineByQuiz.get(quiz.id);
+        return {
+          id: quiz.id,
+          title: quiz.title,
+          description: quiz.description,
+          opensAt: quiz.opensAt,
+          closesAt: quiz.closesAt,
+          timeLimitMinutes: quiz.timeLimitMinutes,
+          published: quiz.published,
+          myAttempt: attempt
+            ? {
+                id: attempt.id,
+                startedAt: attempt.startedAt,
+                submittedAt: attempt.submittedAt,
+                score: attempt.score,
+                maxScore: attempt.maxScore,
+              }
+            : null,
+        };
+      }),
+    });
+  });
+
+  app.post("/courses/:id/quizzes", { onRequest: [app.authenticate] }, async (request, reply) => {
+    const { id } = idParam.parse(request.params);
+    const enrollment = await requireEnrolled(app.db, reply, id, request.user.sub);
+    if (!enrollment) return;
+    if (!canAuthor(enrollment)) {
+      return reply.code(403).send({ error: "Only course staff can create quizzes" });
+    }
+
+    const input = createQuizSchema.parse(request.body);
+    if (input.opensAt && input.opensAt >= input.closesAt) {
+      return reply.code(400).send({ error: "opensAt must be before closesAt" });
+    }
+
+    const quiz = await app.db.transaction(async (tx) => {
+      const inserted = await tx
+        .insert(quizzes)
+        .values({
+          courseId: id,
+          title: input.title,
+          description: input.description,
+          opensAt: input.opensAt ?? null,
+          closesAt: input.closesAt,
+          timeLimitMinutes: input.timeLimitMinutes,
+          createdBy: request.user.sub,
+        })
+        .returning();
+      await tx.insert(quizQuestions).values(
+        input.questions.map((q, position) => ({
+          quizId: inserted[0]!.id,
+          position,
+          kind: q.kind,
+          prompt: q.prompt,
+          config: toConfig(q),
+          points: q.points,
+        })),
+      );
+      return inserted[0]!;
+    });
+
+    return reply.code(201).send({ quiz });
+  });
+
+  // Start (or resume) an attempt. Questions are only ever served from here,
+  // after the window checks, and never include the answer key.
+  app.post(
+    "/quizzes/:id/attempts",
+    { onRequest: [app.authenticate] },
+    async (request, reply) => {
+      const { id } = idParam.parse(request.params);
+      const quiz = (await app.db.select().from(quizzes).where(eq(quizzes.id, id)).limit(1))[0];
+      if (!quiz) return reply.code(404).send({ error: "Quiz not found" });
+
+      const enrollment = await requireEnrolled(app.db, reply, quiz.courseId, request.user.sub);
+      if (!enrollment) return;
+      if (enrollment.courseRole !== "student") {
+        return reply.code(403).send({ error: "Only students take quizzes" });
+      }
+
+      const now = new Date();
+      if (!quiz.published) return reply.code(403).send({ error: "Quiz is not published" });
+      if (quiz.opensAt && now < quiz.opensAt) {
+        return reply.code(403).send({ error: "Quiz has not opened yet" });
+      }
+      if (now > quiz.closesAt) return reply.code(403).send({ error: "Quiz has closed" });
+
+      const findExisting = async () =>
+        (
+          await app.db
+            .select()
+            .from(quizAttempts)
+            .where(and(eq(quizAttempts.quizId, id), eq(quizAttempts.studentId, request.user.sub)))
+            .limit(1)
+        )[0];
+
+      let existing = await findExisting();
+      let attempt = existing;
+      if (!attempt) {
+        const inserted = await app.db
+          .insert(quizAttempts)
+          .values({ quizId: id, studentId: request.user.sub })
+          .onConflictDoNothing()
+          .returning();
+        // Concurrent duplicate start (e.g. a double-fired client effect) loses
+        // the insert race; resume the row the winner created.
+        attempt = inserted[0] ?? (await findExisting());
+        existing = inserted[0] ? undefined : attempt;
+      }
+      if (!attempt) return reply.code(500).send({ error: "Could not start attempt" });
+      if (attempt.submittedAt) {
+        return reply.code(409).send({ error: "You have already submitted this quiz" });
+      }
+
+      const questions = await app.db
+        .select()
+        .from(quizQuestions)
+        .where(eq(quizQuestions.quizId, id));
+
+      return reply.code(existing ? 200 : 201).send({
+        attempt: { id: attempt.id, startedAt: attempt.startedAt },
+        deadline: attemptDeadline(quiz, attempt).toISOString(),
+        questions: sanitize(questions),
+      });
+    },
+  );
+
+  app.post(
+    "/attempts/:id/submit",
+    { onRequest: [app.authenticate] },
+    async (request, reply) => {
+      const { id } = idParam.parse(request.params);
+      const row = (
+        await app.db
+          .select({ attempt: quizAttempts, quiz: quizzes })
+          .from(quizAttempts)
+          .innerJoin(quizzes, eq(quizAttempts.quizId, quizzes.id))
+          .where(eq(quizAttempts.id, id))
+          .limit(1)
+      )[0];
+      if (!row) return reply.code(404).send({ error: "Attempt not found" });
+      if (row.attempt.studentId !== request.user.sub) {
+        return reply.code(403).send({ error: "Not your attempt" });
+      }
+      if (row.attempt.submittedAt) {
+        return reply.code(409).send({ error: "Already submitted" });
+      }
+
+      const now = new Date();
+      const deadline = attemptDeadline(row.quiz, row.attempt);
+      if (now.getTime() > deadline.getTime() + SUBMIT_GRACE_MS) {
+        return reply.code(403).send({ error: "Time is up for this attempt" });
+      }
+
+      const input = submitQuizSchema.parse(request.body);
+      const questions = await app.db
+        .select()
+        .from(quizQuestions)
+        .where(eq(quizQuestions.quizId, row.quiz.id));
+
+      const result = markQuiz(questions, input.answers);
+
+      await app.db
+        .update(quizAttempts)
+        .set({
+          submittedAt: now,
+          answers: input.answers,
+          score: result.score.toFixed(2),
+          maxScore: result.maxScore.toFixed(2),
+        })
+        .where(eq(quizAttempts.id, id));
+
+      // Per-question correctness is returned, but not the answer key itself.
+      return reply.send({
+        score: result.score,
+        maxScore: result.maxScore,
+        perQuestion: result.perQuestion,
+      });
+    },
+  );
+
+  app.get(
+    "/quizzes/:id/attempts",
+    { onRequest: [app.authenticate] },
+    async (request, reply) => {
+      const { id } = idParam.parse(request.params);
+      const quiz = (await app.db.select().from(quizzes).where(eq(quizzes.id, id)).limit(1))[0];
+      if (!quiz) return reply.code(404).send({ error: "Quiz not found" });
+
+      const enrollment = await requireEnrolled(app.db, reply, quiz.courseId, request.user.sub);
+      if (!enrollment) return;
+      if (!canAuthor(enrollment)) {
+        return reply.code(403).send({ error: "Only course staff can view attempts" });
+      }
+
+      const rows = await app.db
+        .select({
+          id: quizAttempts.id,
+          studentId: quizAttempts.studentId,
+          studentName: users.fullName,
+          startedAt: quizAttempts.startedAt,
+          submittedAt: quizAttempts.submittedAt,
+          score: quizAttempts.score,
+          maxScore: quizAttempts.maxScore,
+        })
+        .from(quizAttempts)
+        .innerJoin(users, eq(quizAttempts.studentId, users.id))
+        .where(eq(quizAttempts.quizId, id))
+        .orderBy(users.fullName);
+
+      return reply.send({ attempts: rows });
+    },
+  );
+}
