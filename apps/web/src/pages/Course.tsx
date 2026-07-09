@@ -324,6 +324,98 @@ function AssignmentCard({
   );
 }
 
+interface ImportReport {
+  files: number;
+  pages: number;
+  assignments: number;
+  announcements: number;
+  quizzesSkipped: number;
+  warnings: string[];
+}
+
+function ImportCanvasCard({
+  courseId,
+  onImported,
+}: {
+  courseId: string;
+  onImported: () => Promise<void>;
+}) {
+  const { t } = useI18n();
+  const [file, setFile] = useState<File | null>(null);
+  const [report, setReport] = useState<ImportReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!file) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch(`/api/courses/${courseId}/import/canvas`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getToken()}` },
+        body,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        report?: ImportReport;
+        error?: string;
+      };
+      if (!res.ok || !data.report) {
+        throw new ApiError(res.status, data.error ?? t("errorGeneric"));
+      }
+      setReport(data.report);
+      setFile(null);
+      await onImported();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("errorGeneric"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card">
+      <h3>{t("importFromCanvas")}</h3>
+      <p className="muted">{t("importHint")}</p>
+      <form onSubmit={onSubmit} className="row" style={{ justifyContent: "flex-start" }}>
+        <input
+          type="file"
+          accept=".imscc,.zip"
+          style={{ maxWidth: 320, marginBottom: 0 }}
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          required
+        />
+        <button type="submit" disabled={busy || !file}>
+          {t("importAction")}
+        </button>
+      </form>
+      {error && <p className="error">{error}</p>}
+      {report && (
+        <p>
+          <span className="badge ok">{t("importDone")}</span>{" "}
+          {t("filesLabel")}: {report.files} · {t("pagesLabel")}: {report.pages} ·{" "}
+          {t("assignments")}: {report.assignments} · {t("announcements")}:{" "}
+          {report.announcements}
+          {report.quizzesSkipped > 0 && (
+            <>
+              {" "}
+              · {t("quizzesSkipped")}: {report.quizzesSkipped}
+            </>
+          )}
+          {report.warnings.map((warning, i) => (
+            <span key={i} className="muted" style={{ display: "block" }}>
+              ⚠ {warning}
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function formatSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -405,6 +497,7 @@ function MaterialsTab({ courseId, isStaff }: { courseId: string; isStaff: boolea
 
   return (
     <>
+      {isStaff && <ImportCanvasCard courseId={courseId} onImported={refresh} />}
       {isStaff && (
         <div className="card">
           <h3>{t("addMaterial")}</h3>

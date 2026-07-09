@@ -14,6 +14,7 @@ import { materialRoutes } from "./routes/materials";
 import { assignmentRoutes } from "./routes/assignments";
 import { quizRoutes } from "./routes/quizzes";
 import { gradebookRoutes } from "./routes/gradebook";
+import { importCanvasRoutes } from "./routes/importCanvas";
 import { calendarRoutes } from "./routes/calendar";
 
 declare module "fastify" {
@@ -82,6 +83,7 @@ export async function buildApp(config: Config) {
   await app.register(assignmentRoutes, { prefix: "/api" });
   await app.register(quizRoutes, { prefix: "/api" });
   await app.register(gradebookRoutes, { prefix: "/api" });
+  await app.register(importCanvasRoutes, { prefix: "/api" });
   await app.register(calendarRoutes, { prefix: "/api" });
 
   return app;

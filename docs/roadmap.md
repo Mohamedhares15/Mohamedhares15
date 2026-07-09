@@ -34,7 +34,11 @@ Parity scoped to what the pilot courses actually use, plus attendance.
 - [x] File storage for materials: authenticated upload/download behind
       enrollment, local-disk implementation behind a storage interface
       (university object storage swaps in during Phase 0's IT review)
-- [ ] Canvas content import tool (the pilot professors do nothing twice)
+- [x] Canvas content import tool: professors upload a course export (.imscc)
+      and files, pages, assignments, and announcements are recreated, with an
+      honest report of anything skipped (quizzes are rebuilt in the quiz
+      builder). Built against the Common Cartridge structure — validate with
+      a real EUI Canvas export early in the pilot
 - [x] Offline mode: installable PWA, precached app shell, network-first API
       cache — dashboard, deadlines, and visited course pages readable with
       no connection

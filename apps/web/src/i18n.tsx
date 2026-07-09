@@ -109,6 +109,13 @@ const en = {
   download: "Download",
   fileLabel: "File",
   offlineReady: "Available offline",
+  importFromCanvas: "Import from Canvas",
+  importHint: "Upload a Canvas course export file (.imscc) — files, pages, assignments, and announcements are recreated here.",
+  importAction: "Import",
+  filesLabel: "Files",
+  pagesLabel: "Pages",
+  quizzesSkipped: "Quizzes not imported",
+  importDone: "Import complete",
 };
 
 const ar: Messages = {
@@ -213,6 +220,13 @@ const ar: Messages = {
   download: "تنزيل",
   fileLabel: "ملف",
   offlineReady: "متاح دون اتصال",
+  importFromCanvas: "استيراد من Canvas",
+  importHint: "ارفع ملف تصدير المقرر من Canvas ‏(.imscc) — تُعاد إنشاء الملفات والصفحات والتكليفات والإعلانات هنا.",
+  importAction: "استيراد",
+  filesLabel: "الملفات",
+  pagesLabel: "الصفحات",
+  quizzesSkipped: "اختبارات لم تُستورد",
+  importDone: "اكتمل الاستيراد",
 };
 
 export type Messages = typeof en;
