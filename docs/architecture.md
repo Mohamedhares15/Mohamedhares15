@@ -74,10 +74,20 @@ with a 4-second timeout, so everything a student has already seen — dashboard,
 deadlines, course pages — stays readable on the metro (§2.3). Writes still
 require a connection; offline queueing of submissions is future work.
 
+**Attendance is a signed-code protocol.** Starting a lecture creates a session
+with a server-held secret; the displayed 6-digit code is HMAC(secret, time
+window) rotating every 15 seconds, verified with one window of skew tolerance
+and timing-safe comparison. The secret never leaves the server, so a student
+client can never predict codes. The web flow (code on the projector, typed on
+phones) is the pilot fallback; the native companion app (§5.1) will broadcast
+and confirm the same codes over BLE with witnessing, attestation, and biometric
+prompts — against these same sessions and records.
+
 ## What is deliberately NOT here yet
 
-- **Proof-of-Presence** — requires the native companion app (proposal §3, §5.1);
-  the API is where its attendance sessions will live, as a new route module.
+- **Proof-of-Presence native layers** — BLE broadcast, peer witnessing, device
+  attestation, and biometric prompts need the native companion app (proposal
+  §3, §5.1); the server-side sessions above are its backend, already live.
 - **Anything AI** — advising, question generation, early-warning signals all
   come after the parity layer earns trust (proposal §7), and all human-in-the-loop.
 

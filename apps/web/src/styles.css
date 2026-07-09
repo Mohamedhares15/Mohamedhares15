@@ -293,3 +293,12 @@ label {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.attendance-code {
+  font-size: 3.2rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  margin: 0.5rem 0;
+}

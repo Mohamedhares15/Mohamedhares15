@@ -46,7 +46,14 @@ Parity scoped to what the pilot courses actually use, plus attendance.
       announcements, new assignments, quizzes, and grades; email mirror
       behind a mailer interface (activates when IT provides an SMTP relay,
       silent no-op until then)
-- [ ] Proof-of-Presence pilot (native companion app)
+- [x] Proof-of-Presence, server side + manual fallback: attendance sessions
+      with rotating signed codes (HMAC, 15s window, previous-window skew
+      tolerance), check-in verification, live roster, per-student rates.
+      The web fallback (code shown in the hall, typed by students) already
+      beats the paper sheet
+- [ ] Proof-of-Presence native companion app: BLE broadcast/scan replaces
+      manual entry, peer witnessing, device attestation, random on-device
+      biometric prompts — verifies against the same server sessions
 - [ ] Independent security assessment before any production data
 
 ## Phase 2 — Institution layer (second semester)

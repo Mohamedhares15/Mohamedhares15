@@ -122,6 +122,20 @@ const en = {
   notifAssignment: "Assignment",
   notifQuiz: "Quiz",
   notifGrade: "Grade",
+  attendance: "Attendance",
+  startAttendance: "Start attendance",
+  endSession: "End session",
+  checkIn: "Check in",
+  enterCode: "Enter the code shown in the lecture hall",
+  present: "Present",
+  absent: "Absent",
+  checkedIn: "You are marked present",
+  attendanceOpen: "Attendance is open",
+  noAttendance: "No attendance sessions yet.",
+  codeLabel: "Code",
+  codeRotates: "The code changes every few seconds — read it live.",
+  checkedInCount: "checked in",
+  attendanceRate: "Attendance rate",
 };
 
 const ar: Messages = {
@@ -239,6 +253,20 @@ const ar: Messages = {
   notifAssignment: "تكليف",
   notifQuiz: "اختبار",
   notifGrade: "درجة",
+  attendance: "الحضور",
+  startAttendance: "بدء تسجيل الحضور",
+  endSession: "إنهاء الجلسة",
+  checkIn: "تسجيل حضوري",
+  enterCode: "أدخل الكود المعروض في قاعة المحاضرة",
+  present: "حاضر",
+  absent: "غائب",
+  checkedIn: "تم تسجيل حضورك",
+  attendanceOpen: "تسجيل الحضور مفتوح الآن",
+  noAttendance: "لا توجد جلسات حضور بعد.",
+  codeLabel: "الكود",
+  codeRotates: "يتغير الكود كل بضع ثوانٍ — اقرأه مباشرةً.",
+  checkedInCount: "سجّلوا حضورهم",
+  attendanceRate: "نسبة الحضور",
 };
 
 export type Messages = typeof en;

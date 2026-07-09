@@ -255,6 +255,41 @@ export const notifications = pgTable(
   (t) => [index("notifications_user_created_idx").on(t.userId, t.createdAt)],
 );
 
+// Proof-of-Presence (proposal §5.1), server side. The rotating code expires
+// faster than it can usefully be forwarded; the native companion app later
+// replaces manual entry with BLE broadcast, peer witnessing, device
+// attestation, and on-device biometric prompts — all verified against these
+// same sessions. The secret never leaves the server.
+export const attendanceSessions = pgTable("attendance_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  startedBy: uuid("started_by")
+    .notNull()
+    .references(() => users.id),
+  secret: text("secret").notNull(),
+  intervalSeconds: integer("interval_seconds").notNull().default(15),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+});
+
+export const attendanceRecords = pgTable(
+  "attendance_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => attendanceSessions.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }).notNull().defaultNow(),
+    method: varchar("method", { length: 20 }).notNull().default("code"),
+  },
+  (t) => [uniqueIndex("attendance_session_student_idx").on(t.sessionId, t.studentId)],
+);
+
 export const courseEvents = pgTable("course_events", {
   id: uuid("id").primaryKey().defaultRandom(),
   courseId: uuid("course_id")
