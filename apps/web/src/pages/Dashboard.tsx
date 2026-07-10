@@ -28,6 +28,13 @@ const COLLISION_KIND_KEYS: Record<string, MessageKey> = {
   exam: "examLabel",
 };
 
+/** Stable hue per course code so a student's courses stay visually distinct. */
+function hueFor(code: string): number {
+  let hash = 0;
+  for (let i = 0; i < code.length; i++) hash = (hash * 31 + code.charCodeAt(i)) % 360;
+  return hash;
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const { t, locale } = useI18n();
@@ -64,9 +71,14 @@ export function DashboardPage() {
       {courses.length === 0 && <p className="muted">{t("noCourses")}</p>}
       <div className="grid">
         {courses.map((course) => (
-          <Link key={course.id} to={`/courses/${course.id}`} className="card">
+          <Link
+            key={course.id}
+            to={`/courses/${course.id}`}
+            className="card course-card"
+            style={{ ["--course-hue" as string]: String(hueFor(course.code)) }}
+          >
             <h3>{locale === "ar" ? course.titleAr : course.titleEn}</h3>
-            <p className="muted">
+            <p className="course-meta">
               {course.code} · {course.term}
               <span className="badge">{course.courseRole}</span>
             </p>

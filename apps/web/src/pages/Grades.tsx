@@ -59,7 +59,7 @@ function EarlyWarningCard({ courseId }: { courseId: string }) {
   if (!warnings || warnings.length === 0) return null;
 
   return (
-    <div className="card radar-card">
+    <div className="card alert-card">
       <h2>🚨 {t("earlyWarning")}</h2>
       {warnings.map((warning) => (
         <div key={warning.studentId} className="list-item">

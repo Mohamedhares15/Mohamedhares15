@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
-import { LanguageSwitch } from "../App";
+import { LanguageSwitch, Monogram, ThemeToggle } from "../App";
 import { ApiError } from "../api";
 
 export function LoginPage() {
@@ -31,9 +31,15 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="row">
-          <h1>{t("appName")}</h1>
-          <LanguageSwitch />
+        <div className="auth-head">
+          <span className="auth-brand">
+            <Monogram />
+            <span className="brand-word">{t("appName")}</span>
+          </span>
+          <span style={{ display: "inline-flex", gap: "0.4rem" }}>
+            <ThemeToggle />
+            <LanguageSwitch />
+          </span>
         </div>
         <p className="tagline">{t("tagline")}</p>
         <form onSubmit={onSubmit}>

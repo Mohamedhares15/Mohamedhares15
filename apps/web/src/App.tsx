@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import { useI18n } from "./i18n";
@@ -6,6 +7,21 @@ import { LoginPage } from "./pages/Login";
 import { DashboardPage } from "./pages/Dashboard";
 import { CoursePage } from "./pages/Course";
 import { SkillsPage } from "./pages/Skills";
+
+/** Navy monogram tile with the gold underline that echoes the wordmark. */
+export function Monogram() {
+  return <span className="monogram">EUI</span>;
+}
+
+export function BrandLockup() {
+  const { t } = useI18n();
+  return (
+    <Link to="/" className="brand-lockup">
+      <Monogram />
+      <span className="brand-word">{t("appName")}</span>
+    </Link>
+  );
+}
 
 function LanguageSwitch() {
   const { locale, setLocale } = useI18n();
@@ -20,6 +36,40 @@ function LanguageSwitch() {
   );
 }
 
+type Theme = "light" | "dark";
+
+function systemTheme(): Theme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme | null>(
+    () => (localStorage.getItem("eui.theme") as Theme | null) ?? null,
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme) {
+      root.dataset.theme = theme;
+      localStorage.setItem("eui.theme", theme);
+    } else {
+      delete root.dataset.theme;
+    }
+  }, [theme]);
+
+  const effective = theme ?? systemTheme();
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      aria-label="Toggle theme"
+      onClick={() => setTheme(effective === "dark" ? "light" : "dark")}
+    >
+      {effective === "dark" ? "☀️" : "🌙"}
+    </button>
+  );
+}
+
 export function App() {
   const { user, ready, logout } = useAuth();
   const { t } = useI18n();
@@ -30,19 +80,19 @@ export function App() {
   return (
     <>
       <header className="topbar">
-        <span>
-          <Link to="/" className="brand">
-            {t("appName")}
-          </Link>
+        <span style={{ display: "inline-flex", alignItems: "center" }}>
+          <BrandLockup />
           {user.role === "student" && (
-            <Link to="/skills" style={{ color: "#fff", marginInlineStart: "1.2rem" }}>
-              {t("skills")}
-            </Link>
+            <nav className="topnav">
+              <Link to="/">{t("dashboard")}</Link>
+              <Link to="/skills">{t("skills")}</Link>
+            </nav>
           )}
         </span>
         <div className="actions">
-          <span>{user.fullName}</span>
+          <span className="who">{user.fullName}</span>
           <NotificationsBell />
+          <ThemeToggle />
           <LanguageSwitch />
           <button type="button" className="ghost" onClick={logout}>
             {t("logout")}
@@ -61,4 +111,4 @@ export function App() {
   );
 }
 
-export { LanguageSwitch };
+export { LanguageSwitch, ThemeToggle };
